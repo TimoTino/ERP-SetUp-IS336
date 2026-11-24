@@ -31,6 +31,39 @@ Công ty: Việt Nam, VND, hệ thống tài khoản `l10n_vn` (218 tài khoản
 
 ⚠️ **Appointments (`appointment`) là module Enterprise** → không có trên Community. Đặt lịch (BP-07) dùng `calendar` + CRM, hoặc giữ Fresha.
 
+## Khung cấu hình (24/11/2026)
+
+Đã dựng sẵn, chưa có dữ liệu thật:
+- Công ty: tên tạm **"Tiệm Nail (đồ án IS336)"**, TP. Hồ Chí Minh (đổi tên thật khi chủ tiệm đồng ý).
+- Cài đặt: bật *Vị trí lưu trữ* và *Đơn vị tính*.
+- Kho: "Kho tiệm nail" (mã WH) với `WH/Tồn kho/Kệ sơn`, `Kệ phụ kiện`, `Kho phụ`.
+- ⚠️ Sau khi chạy script cấu hình bằng `odoo shell` phải `docker compose restart odoo`, nếu không Odoo đang chạy vẫn dùng cache cũ (menu không hiện).
+- Thuế: **bỏ thuế bán/mua mặc định 10%** của công ty (24/11) – chờ chủ tiệm trả lời về hóa đơn VAT; sản phẩm mới không tự gán thuế.
+- Độ chính xác "Product Unit" tăng từ 2 → **3 chữ số thập phân** (để định mức BOM ghi được 0,033 chai).
+- Đơn vị tính thêm: Chai, Hũ, Hộp, Gói, Cuộn (đơn vị độc lập; vật tư tính tồn theo chai/hũ…, định mức BOM ghi số lẻ, vd. 0,033 chai/lần).
+- Nhóm sản phẩm: `Dịch vụ / Tay, Chân, Trang trí, Khác` · `Vật tư / Sơn, Bột, Phụ kiện, Hóa chất, Vệ sinh`; nhóm POS: Tay, Chân, Trang trí, Khác.
+- POS **"Quầy tiệm nail"**: thanh toán Tiền mặt · Thẻ · Chuyển khoản / QR; đăng nhập bằng nhân viên (pos_hr); chỉ hiện 4 nhóm POS.
+- Có sẵn sản phẩm "Tiền tip" của POS (giữ lại, chờ chủ tiệm trả lời có theo dõi tip không).
+- 50 khách giả, nhãn **"Khách mẫu (dữ liệu giả)"**, SĐT 0911000001–0911000050.
+
+- Thông tin công ty (24/11, tạm): địa chỉ "Số 1 Đường Mẫu (địa chỉ tạm)", SĐT 0900000010, logo tạm `../03_Du-lieu/logo_tam.png` — thay bằng thông tin thật khi chủ tiệm đồng ý.
+- Nhân viên (24/11, tên giả, thẻ "Dữ liệu giả"): Chủ tiệm (quyền quản lý POS), Thợ 1, Thợ 2, Thợ 3, Thu ngân (quyền cơ bản). PIN đăng nhập POS (chỉ để test local): Chủ tiệm 1111 · Thợ 1 2222 · Thợ 2 3333 · Thợ 3 4444 · Thu ngân 5555. Administrator vẫn đăng nhập POS được (không PIN).
+- Phương thức thanh toán trong hóa đơn/thanh toán: đổi "Manual Payment" → **Tiền mặt** (sổ Tiền mặt) / **Chuyển khoản** (sổ Ngân hàng).
+
+Chưa làm: dịch vụ, vật tư, BOM, NCC + bảng giá, tồn đầu kỳ, quy tắc đặt hàng lại, tài khoản người dùng/phân quyền, thuế, automation, module hoa hồng.
+
+Backup sau khi test 6 luồng (có dữ liệu "(test)", PO P00001–2, đơn POS 000001, lịch hẹn): `../03_Du-lieu/backup/is336_sau-test-6-luong_2026-11-24.dump`.
+
+Bản backup trước khi dựng khung: `../03_Du-lieu/backup/is336_truoc-khung_2026-11-24.dump`. Khôi phục (xóa và tạo lại DB):
+
+```powershell
+docker compose stop odoo
+docker compose exec -T db dropdb -U odoo is336
+docker compose exec -T db createdb -U odoo is336
+docker compose cp ..\03_Du-lieu\backup\is336_truoc-khung_2026-11-24.dump db:/tmp/is336.dump
+docker compose exec -T db pg_restore -U odoo -d is336 /tmp/is336.dump
+docker compose start odoo
+```
 
 ## Custom module
 
