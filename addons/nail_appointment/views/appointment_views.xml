@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_salon_appointment_form" model="ir.ui.view">
+        <field name="name">calendar.event.salon.form</field>
+        <field name="model">calendar.event</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <form string="Lịch hẹn tiệm">
+                <header>
+                    <button name="action_salon_checkin" type="object" string="Check-in" class="btn-primary"
+                            invisible="salon_state != 'booked'"/>
+                    <button name="action_salon_no_show" type="object" string="Không đến"
+                            invisible="salon_state != 'booked'"/>
+                    <button name="action_salon_cancel" type="object" string="Hủy lịch"
+                            invisible="salon_state != 'booked'" confirm="Hủy lịch hẹn này?"/>
+                    <button name="action_salon_reset" type="object" string="Đặt lại"
+                            invisible="salon_state == 'booked'"/>
+                    <field name="salon_state" widget="statusbar" statusbar_visible="booked,checked_in"/>
+                </header>
+                <sheet>
+                    <field name="is_salon_appointment" invisible="1"/>
+                    <field name="allday" invisible="1"/>
+                    <field name="stop" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Tự điền theo dịch vụ và khách"/></h1>
+                    </div>
+                    <group>
+                        <group string="Khách">
+                            <field name="customer_id" required="1"
+                                   context="{'default_customer_rank': 1}"
+                                   placeholder="Tìm theo tên hoặc số điện thoại"/>
+                            <field name="customer_phone"/>
+                            <field name="guest_count"/>
+                        </group>
+                        <group string="Thời gian và thợ">
+                            <field name="start" widget="daterange" options="{'end_date_field': 'stop'}" required="1"/>
+                            <field name="duration" widget="float_time" string="Thời lượng"/>
+                            <field name="staff_id" placeholder="Để trống nếu chủ tiệm phân thợ sau"/>
+                            <field name="checkin_time" invisible="not checkin_time"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="service_ids" widget="many2many_tags"/>
+                    </group>
+                    <notebook>
+                        <page string="Ghi chú" name="notes">
+                            <field name="description" placeholder="Yêu cầu đặc biệt của khách"/>
+                        </page>
+                        <page string="Nhắc lịch" name="reminders">
+                            <group>
+                                <field name="alarm_ids" widget="many2many_tags"/>
+                                <field name="partner_ids" widget="many2many_tags" string="Người nhận nhắc"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_salon_appointment_calendar" model="ir.ui.view">
+        <field name="name">calendar.event.salon.calendar</field>
+        <field name="model">calendar.event</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <calendar string="Lịch hẹn tiệm" date_start="start" date_stop="stop" date_delay="duration"
+                      color="staff_id" mode="week" quick_create="0" event_open_popup="1"
+                      form_view_id="%(view_salon_appointment_form)d">
+                <field name="customer_id"/>
+                <field name="customer_phone"/>
+                <field name="service_ids" widget="many2many_tags"/>
+                <field name="staff_id" filters="1"/>
+                <field name="salon_state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_salon_appointment_list" model="ir.ui.view">
+        <field name="name">calendar.event.salon.list</field>
+        <field name="model">calendar.event</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list string="Lịch hẹn tiệm" default_order="start desc"
+                  decoration-muted="salon_state in ('cancelled', 'no_show')"
+                  decoration-success="salon_state == 'checked_in'">
+                <field name="start" string="Giờ hẹn"/>
+                <field name="customer_id"/>
+                <field name="customer_phone"/>
+                <field name="service_ids" widget="many2many_tags"/>
+                <field name="guest_count" optional="hide"/>
+                <field name="staff_id"/>
+                <field name="checkin_time" optional="hide"/>
+                <field name="salon_state" widget="badge"
+                       decoration-info="salon_state == 'booked'"
+                       decoration-success="salon_state == 'checked_in'"
+                       decoration-danger="salon_state == 'no_show'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_salon_appointment_search" model="ir.ui.view">
+        <field name="name">calendar.event.salon.search</field>
+        <field name="model">calendar.event</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <search string="Lịch hẹn tiệm">
+                <field name="customer_id" string="Khách hàng / SĐT"
+                       filter_domain="['|', ('customer_id.name', 'ilike', self), ('customer_id.phone', 'ilike', self)]"/>
+                <field name="staff_id"/>
+                <filter name="booked" string="Đã đặt" domain="[('salon_state', '=', 'booked')]"/>
+                <filter name="checked_in" string="Đã check-in" domain="[('salon_state', '=', 'checked_in')]"/>
+                <filter name="cancelled" string="Đã hủy" domain="[('salon_state', '=', 'cancelled')]"/>
+                <filter name="no_show" string="Không đến" domain="[('salon_state', '=', 'no_show')]"/>
+                <separator/>
+                <filter name="today" string="Hôm nay"
+                        domain="[('start', '&gt;=', context_today().strftime('%Y-%m-%d 00:00:00')), ('start', '&lt;=', context_today().strftime('%Y-%m-%d 23:59:59'))]"/>
+                <group>
+                    <filter name="group_staff" string="Thợ" context="{'group_by': 'staff_id'}"/>
+                    <filter name="group_state" string="Trạng thái" context="{'group_by': 'salon_state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_salon_appointment" model="ir.actions.act_window">
+        <field name="name">Lịch hẹn tiệm</field>
+        <field name="res_model">calendar.event</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="domain">[('is_salon_appointment', '=', True)]</field>
+        <field name="context">{'default_is_salon_appointment': True}</field>
+        <field name="search_view_id" ref="view_salon_appointment_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Chưa có lịch hẹn nào</p>
+            <p>Khách gọi điện đặt lịch: tìm khách theo số điện thoại, chọn dịch vụ, giờ và thợ.</p>
+        </field>
+    </record>
+    <record id="action_salon_appointment_view_calendar" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">calendar</field>
+        <field name="view_id" ref="view_salon_appointment_calendar"/>
+        <field name="act_window_id" ref="action_salon_appointment"/>
+    </record>
+    <record id="action_salon_appointment_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_salon_appointment_list"/>
+        <field name="act_window_id" ref="action_salon_appointment"/>
+    </record>
+    <record id="action_salon_appointment_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_salon_appointment_form"/>
+        <field name="act_window_id" ref="action_salon_appointment"/>
+    </record>
+
+    <menuitem id="menu_salon_appointment" name="Lịch hẹn tiệm" parent="calendar.mail_menu_calendar"
+              action="action_salon_appointment" sequence="0"/>
+</odoo>

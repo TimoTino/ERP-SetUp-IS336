@@ -2,7 +2,7 @@
 addons_path = /mnt/extra-addons
 data_dir = /var/lib/odoo
 ; Master password for the database manager (/web/database/manager). Local dev only.
-admin_passwd = is336-admin
+admin_passwd = change-me-master-password
 ; Show the database manager so the group can create/backup/restore DBs.
 list_db = True
 ; Reload Python/XML changes in custom modules without restarting the container.

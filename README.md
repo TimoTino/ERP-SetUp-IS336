@@ -13,8 +13,8 @@ docker compose up -d          # khởi động
 docker compose stop           # tạm dừng (giữ dữ liệu)
 docker compose logs -f odoo   # xem log
 docker compose restart odoo   # khởi động lại Odoo (vd: sau khi thêm module mới)
-docker compose down           # xóa container, GIỮ dữ liệu (volume)
-docker compose down -v        # xóa luôn dữ liệu — cẩn thận!
+docker compose down           # xóa container, GIỮ dữ liệu 
+docker compose down -v        # xóa dữ liệu
 ```
 
 ## Tạo database lần đầu
@@ -23,53 +23,57 @@ docker compose down -v        # xóa luôn dữ liệu — cẩn thận!
 2. Master password: `is336-admin`; đặt tên DB (vd. `is336`), email/mật khẩu admin, Language: Tiếng Việt, Country: Vietnam.
 3. Tick *Demo data* nếu chỉ muốn thử; DB cho đồ án thật thì **không** tick.
 
-## Module đã cài (DB `is336`, 24/11/2026)
+## Module đã cài (DB `is336`)
 
-Công ty: Việt Nam, VND, hệ thống tài khoản `l10n_vn` (218 tài khoản), giao diện tiếng Việt.
+Công ty: United States, USD, `l10n_us` + `l10n_us_account`, giao diện tiếng Việt.
 
 `point_of_sale`, `pos_hr` (chọn nhân viên trên POS), `stock`, `mrp` (BOM kiểu kit) + `pos_mrp`, `purchase` + `purchase_stock`, `account` (Invoicing), `contacts`, `crm`, `calendar`, `hr`, `base_automation` (automation rules – việc #57), `spreadsheet_dashboard` (dashboard BI – việc #56).
 
 ⚠️ **Appointments (`appointment`) là module Enterprise** → không có trên Community. Đặt lịch (BP-07) dùng `calendar` + CRM, hoặc giữ Fresha.
 
-## Khung cấu hình (24/11/2026)
+## Dữ liệu chủ (master data, DB `is336`)
 
-Đã dựng sẵn, chưa có dữ liệu thật:
-- Công ty: tên tạm **"Tiệm Nail (đồ án IS336)"**, TP. Hồ Chí Minh (đổi tên thật khi chủ tiệm đồng ý).
-- Cài đặt: bật *Vị trí lưu trữ* và *Đơn vị tính*.
-- Kho: "Kho tiệm nail" (mã WH) với `WH/Tồn kho/Kệ sơn`, `Kệ phụ kiện`, `Kho phụ`.
-- ⚠️ Sau khi chạy script cấu hình bằng `odoo shell` phải `docker compose restart odoo`, nếu không Odoo đang chạy vẫn dùng cache cũ (menu không hiện).
-- Thuế: **bỏ thuế bán/mua mặc định 10%** của công ty (24/11) – chờ chủ tiệm trả lời về hóa đơn VAT; sản phẩm mới không tự gán thuế.
-- Độ chính xác "Product Unit" tăng từ 2 → **3 chữ số thập phân** (để định mức BOM ghi được 0,033 chai).
-- Đơn vị tính thêm: Chai, Hũ, Hộp, Gói, Cuộn (đơn vị độc lập; vật tư tính tồn theo chai/hũ…, định mức BOM ghi số lẻ, vd. 0,033 chai/lần).
-- Nhóm sản phẩm: `Dịch vụ / Tay, Chân, Trang trí, Khác` · `Vật tư / Sơn, Bột, Phụ kiện, Hóa chất, Vệ sinh`; nhóm POS: Tay, Chân, Trang trí, Khác.
-- POS **"Quầy tiệm nail"**: thanh toán Tiền mặt · Thẻ · Chuyển khoản / QR; đăng nhập bằng nhân viên (pos_hr); chỉ hiện 4 nhóm POS.
-- Có sẵn sản phẩm "Tiền tip" của POS (giữ lại, chờ chủ tiệm trả lời có theo dõi tip không).
-- 50 khách giả, nhãn **"Khách mẫu (dữ liệu giả)"**, SĐT 0911000001–0911000050.
+Nguồn: 📋 **nhóm tổng hợp** (file master data của Đạt trên Drive, 26/11; chưa có chủ tiệm xác nhận từng số) · ⚠️ **giả định** (nhóm tự đặt vì chủ tiệm chưa cung cấp; trong Odoo có ghi "(giả định)") · 🎭 **giả hoàn toàn** (chỉ để demo/test).
 
-- Thông tin công ty (24/11, tạm): địa chỉ "Số 1 Đường Mẫu (địa chỉ tạm)", SĐT 0900000010, logo tạm `../03_Du-lieu/logo_tam.png` — thay bằng thông tin thật khi chủ tiệm đồng ý.
-- Nhân viên (24/11, tên giả, thẻ "Dữ liệu giả"): Chủ tiệm (quyền quản lý POS), Thợ 1, Thợ 2, Thợ 3, Thu ngân (quyền cơ bản). PIN đăng nhập POS (chỉ để test local): Chủ tiệm 1111 · Thợ 1 2222 · Thợ 2 3333 · Thợ 3 4444 · Thu ngân 5555. Administrator vẫn đăng nhập POS được (không PIN).
-- Phương thức thanh toán trong hóa đơn/thanh toán: đổi "Manual Payment" → **Tiền mặt** (sổ Tiền mặt) / **Chuyển khoản** (sổ Ngân hàng).
-
-Chưa làm: dịch vụ, vật tư, BOM, NCC + bảng giá, tồn đầu kỳ, quy tắc đặt hàng lại, tài khoản người dùng/phân quyền, thuế, automation, module hoa hồng.
-
-Backup sau khi test 6 luồng (có dữ liệu "(test)", PO P00001–2, đơn POS 000001, lịch hẹn): `../03_Du-lieu/backup/is336_sau-test-6-luong_2026-11-24.dump`.
-
-Bản backup trước khi dựng khung: `../03_Du-lieu/backup/is336_truoc-khung_2026-11-24.dump`. Khôi phục (xóa và tạo lại DB):
-
-```powershell
-docker compose stop odoo
-docker compose exec -T db dropdb -U odoo is336
-docker compose exec -T db createdb -U odoo is336
-docker compose cp ..\03_Du-lieu\backup\is336_truoc-khung_2026-11-24.dump db:/tmp/is336.dump
-docker compose exec -T db pg_restore -U odoo -d is336 /tmp/is336.dump
-docker compose start odoo
-```
+| Dữ liệu | Số lượng | Nguồn | Ghi chú |
+|---|---|---|---|
+| Dịch vụ DV01–DV38 (tên, giá USD, nhóm, thời lượng) | 38 | 📋 | DV14 Dip Ombré cố ý không có BOM (demo cảnh báo BP-02) |
+| Vật tư VT01–VT45 (đơn vị, giá mua, tồn đầu kỳ, vị trí kệ) | 45 | 📋 | Tổng giá trị tồn ≈ 4.356 USD |
+| Quy tắc tái đặt hàng (min/max) | 42 | 📋 | VT43–45 (dụng cụ) không có vì min = 0 |
+| BOM kit / dòng định mức | 37 / 308 | 📋 | Định mức nhóm ước lượng từ dung tích bao bì |
+| Nhà cung cấp NCC01 Prairie Nail Wholesale, NCC02 Sooner Spa & Salon Supply, NCC03 Local Beauty Supply | 3 | ⚠️ | Tên, SĐT 555-01xx, email example.com **hư cấu**; thời gian giao, điều khoản thanh toán tự đặt |
+| Bảng giá mua theo NCC | 89 dòng | 📋 + ⚠️ | Giá NCC chính theo file của Đạt; giá NCC03 (đắt hơn ~15%) là giả định |
+| Tỷ lệ hoa hồng: nail 50%, head spa 45%, wax 40% | 38 dịch vụ | ⚠️ | Chủ tiệm chưa cho tỷ lệ thật |
+| Chi phí CP01 Thuê mặt bằng, CP02 Điện nước gas, CP08 Chi phí khác + NCC chủ nhà, công ty tiện ích | 3 | ⚠️ | Số tiền và đối tác đều giả định |
+| Khách hàng KH001–KH080 (50 tên Mỹ, 30 tên Việt) | 80 | 🎭 | Thẻ "Khách mẫu (dữ liệu giả)", SĐT +1 555-01xx, không có email |
+| Nhân viên: Chủ tiệm, Thu ngân, Thợ 1–3 | 5 | 🎭 | Số người đúng theo phỏng vấn, tên giả; PIN POS 1111–5555 chỉ để test |
 
 ## Custom module
 
 - Đặt module vào `addons/<ten_module>/` (có `__manifest__.py`).
 - Lần đầu thêm module: `docker compose restart odoo` (thư mục rỗng sẽ bị Odoo bỏ qua khi khởi động).
 - Sau đó: Apps → *Update Apps List* → cài module. `dev_mode = reload,xml` tự nạp lại khi sửa code.
+
+## Module tự viết 1: `nail_appointment` 
+
+Đặt lịch trên Odoo theo đặc tả BP-07 TO-BE (bản Community không có Appointments). Menu **Lịch → Lịch hẹn tiệm** (lịch tuần, màu theo thợ; danh sách; form).
+- Lịch hẹn gồm: khách (tìm theo tên/SĐT, tạo mới ngay = BP-08.a), dịch vụ (nhiều), số khách, thợ (không bắt buộc), giờ bắt đầu; **giờ kết thúc tự tính** từ "Thời lượng dịch vụ (phút)" trên sản phẩm (trường mới `nail_duration`, nằm dưới Danh mục trong form sản phẩm); tên lịch tự điền "Dịch vụ – Khách".
+- Kiểm tra khi lưu: **E01** ngày nghỉ (CN, T3) / ngoài 9:00–19:00 (theo lịch làm việc công ty) / khung giờ kín (tổng khách trùng giờ > số nhân viên có chức danh chứa "Thợ"); **E02** thợ đã có lịch trùng giờ.
+- Trạng thái: Đã đặt → **Check-in** (ghi giờ check-in) / **Hủy lịch** (E05) / **Không đến** (E04). Tác vụ định kỳ 15 phút tự chuyển lịch "Đã đặt" quá giờ hẹn 30 phút sang "Không đến".
+- Nhắc lịch mặc định: Email 3 giờ trước (chỉ gửi được khi khách có email và đã cấu hình mail server; SMS cần IAP) — hạn chế so với Fresha, ghi vào báo cáo.
+- E06 (walk-in) là quy định của tiệm, không xử lý trên hệ thống. Chuyển sang POS (bước 16): thu ngân chọn đúng khách trong POS.
+- Đã test (shell, rollback): đặt hợp lệ, E01 ×3, E02, check-in, hủy, cron không đến.
+- Trước khi dùng thật: nhập `nail_duration` cho từng dịch vụ (cột `thoi_gian_phut` trong `01_dich_vu.csv`).
+
+## Module tự viết 2: `nail_salon_checks` 
+
+- **BP-08 – kiểm tra trùng SĐT khách:** khi lưu liên hệ, nếu SĐT (chỉ so phần chữ số, có/không có mã +1 đều tính là trùng) đã thuộc một liên hệ khác đang hoạt động thì báo lỗi "BP-08: Số điện thoại … đã thuộc khách …" và không cho lưu. Không áp dụng cho liên hệ trong cùng công ty và liên hệ của nhân viên. Áp dụng cả khi tạo khách mới ngay trong lịch hẹn (BP-08.a) và trên POS.
+- **BP-02 – cảnh báo dịch vụ chưa có BOM:** khi đơn POS thanh toán xong, dịch vụ nào (nhóm "Dịch vụ/…") chưa có BOM kiểu kit thì vẫn bán bình thường, nhưng: ghi chú vào chatter của đơn POS, và tạo hoạt động To-Do "Dịch vụ chưa có BOM (BP-02)" cho Administrator trên sản phẩm đó (không tạo trùng khi hoạt động cũ chưa xong). Chủ tiệm tạo BOM và điều chỉnh tồn kho thủ công → khớp với ngoại lệ "không chặn đơn" của BP-02 (báo cáo mục 3.4.2 đang ghi "chặn đơn", cần sửa).
+- Đã test (shell, rollback): trùng SĐT bị chặn với 3 cách viết, SĐT khác và liên hệ con cùng công ty vẫn lưu được; đơn POS có dịch vụ không BOM tạo đúng 1 hoạt động + ghi chú, dịch vụ có BOM không bị cảnh báo.
+
+## Module tự viết 3: nail_commission
+
+Thêm trường `nail_commission_rate` (0–100%) trên `product.template`, hiện trên form và danh sách sản phẩm bán được. Phần tính hoa hồng theo thợ (BP-05) làm sau.
 
 ## Backup / restore
 
@@ -78,3 +82,5 @@ Dùng http://localhost:8070/web/database/manager → *Backup* (file .zip gồm D
 ## Đổi phiên bản
 
 Sửa `ODOO_VERSION` trong `.env` (có sẵn 18.0, 19.0, 20.0). DB tạo ở phiên bản này **không** mở được ở phiên bản khác — đổi phiên bản trước khi nhập dữ liệu thật.
+
+

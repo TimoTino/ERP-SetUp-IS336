@@ -1,0 +1,31 @@
+# Real passwords stay local; the repo ships .env.example and config/odoo.conf.example
+.env
+config/odoo.conf
+
+# One-off odoo shell scripts that seeded/configured the DB (results live in the DB backup)
+scripts/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Database backups and exports (share via Drive, not git)
+*.dump
+*.zip
+*.sql
+*.sql.gz
+
+# Odoo runtime data, logs (root only: module folders like addons/*/data/ must stay tracked)
+/data/
+/filestore/
+*.log
+
+# Editor / OS clutter
+.vscode/
+.idea/
+*.swp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
