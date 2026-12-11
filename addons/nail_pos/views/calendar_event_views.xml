@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_salon_appointment_form_pos" model="ir.ui.view">
+        <field name="name">calendar.event.salon.form.pos</field>
+        <field name="model">calendar.event</field>
+        <field name="inherit_id" ref="nail_appointment.view_salon_appointment_form"/>
+        <field name="arch" type="xml">
+            <button name="action_salon_reset" position="before">
+                <button name="action_nail_create_pos_order" type="object" string="Tạo đơn POS" class="btn-primary"
+                        invisible="salon_state != 'checked_in' or nail_pos_order_count"/>
+            </button>
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_nail_open_pos_orders" type="object" class="oe_stat_button"
+                            icon="fa-shopping-basket" invisible="not nail_pos_order_count">
+                        <field name="nail_pos_order_count" widget="statinfo" string="Đơn POS"/>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

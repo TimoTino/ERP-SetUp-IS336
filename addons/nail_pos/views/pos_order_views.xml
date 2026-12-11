@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_order_form_nail" model="ir.ui.view">
+        <field name="name">pos.order.form.nail</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="nail_appointment_id" invisible="not nail_appointment_id"/>
+            </field>
+            <xpath expr="//field[@name='lines']/list/field[@name='product_id']" position="after">
+                <field name="nail_employee_id" string="Thợ"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- BP-08.b: customer service history with technician -->
+    <record id="view_nail_service_history_list" model="ir.ui.view">
+        <field name="name">pos.order.line.nail.history.list</field>
+        <field name="model">pos.order.line</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list string="Lịch sử dịch vụ" create="0" edit="0" delete="0" default_order="id desc">
+                <field name="nail_order_date"/>
+                <field name="order_id" string="Đơn POS"/>
+                <field name="nail_partner_id" optional="hide"/>
+                <field name="product_id" string="Dịch vụ"/>
+                <field name="nail_employee_id"/>
+                <field name="qty" string="SL"/>
+                <field name="price_unit" string="Đơn giá"/>
+                <field name="price_subtotal_incl" string="Thành tiền" sum="Tổng"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_nail_service_history_search" model="ir.ui.view">
+        <field name="name">pos.order.line.nail.history.search</field>
+        <field name="model">pos.order.line</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <search string="Lịch sử dịch vụ">
+                <field name="product_id" string="Dịch vụ"/>
+                <field name="nail_employee_id"/>
+                <field name="nail_partner_id"/>
+                <group>
+                    <filter name="group_employee" string="Thợ" context="{'group_by': 'nail_employee_id'}"/>
+                    <filter name="group_product" string="Dịch vụ" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_nail_service_history" model="ir.actions.act_window">
+        <field name="name">Lịch sử dịch vụ</field>
+        <field name="res_model">pos.order.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_nail_service_history_list"/>
+        <field name="search_view_id" ref="view_nail_service_history_search"/>
+        <field name="domain">[('order_id.state', 'in', ('paid', 'done', 'invoiced'))]</field>
+    </record>
+
+    <menuitem id="menu_nail_service_history" name="Lịch sử dịch vụ (theo thợ)"
+              parent="point_of_sale.menu_point_of_sale" action="action_nail_service_history" sequence="30"/>
+</odoo>

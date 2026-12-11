@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_nail_checkin_supply_wizard_form" model="ir.ui.view">
+        <field name="name">nail.checkin.supply.wizard.form</field>
+        <field name="model">nail.checkin.supply.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Kiểm tra vật tư (BP-02)">
+                <field name="is_owner" invisible="1"/>
+                <div class="alert alert-danger" role="alert" invisible="not shortage_text">
+                    <strong>Không đủ vật tư theo BOM.</strong> Chưa tạo đơn POS.
+                    <span invisible="not is_owner">Chủ tiệm có thể xác nhận vẫn bán; tồn kho sẽ âm và cần kiểm kê lại (BP-09).</span>
+                    <span invisible="is_owner">Chỉ chủ tiệm (quản lý POS) được xác nhận vẫn bán.</span>
+                </div>
+                <field name="shortage_text" nolabel="1" invisible="not shortage_text"/>
+                <div class="alert alert-warning mt-3" role="alert" invisible="not nobom_text">
+                    <strong>Dịch vụ chưa có BOM:</strong> <field name="nobom_text" class="d-inline"/>.
+                    Odoo không kiểm tra được tồn và sẽ không trừ kho cho dịch vụ này.
+                    Nhân viên kiểm tra vật tư thực tế tại kệ và tự quyết định có làm hay không.
+                </div>
+                <group invisible="not nobom_text">
+                    <field name="nobom_checked"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" class="btn-primary" string="Xác nhận, tạo đơn POS"
+                            invisible="shortage_text and not is_owner"/>
+                    <button name="action_skip" type="object" string="Chưa tạo đơn"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

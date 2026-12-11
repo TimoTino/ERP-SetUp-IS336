@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Shared block: opening hours + contact (company data comes from Settings > Company) -->
+    <template id="salon_contact_block" name="Salon contact block">
+        <div class="row g-4 nail-contact">
+            <div class="col-md-4">
+                <h5><i class="fa fa-clock-o me-2"/>Giờ mở cửa</h5>
+                <p class="mb-0">Thứ Hai, Thứ Tư – Thứ Bảy: 9:00 – 19:00</p>
+                <p class="text-muted">Nghỉ Chủ nhật và Thứ Ba</p>
+            </div>
+            <div class="col-md-4">
+                <h5><i class="fa fa-phone me-2"/>Đặt lịch qua điện thoại</h5>
+                <p class="mb-0 fs-5" t-out="res_company.phone or '—'"/>
+                <p class="text-muted">Tiệm nhận đặt lịch qua điện thoại; lịch được nhắc trước giờ hẹn.</p>
+            </div>
+            <div class="col-md-4">
+                <h5><i class="fa fa-map-marker me-2"/>Địa chỉ</h5>
+                <p class="mb-0" t-out="', '.join([p for p in [res_company.street, res_company.city, res_company.state_id.name] if p]) or '—'"/>
+                <p class="text-muted" t-out="res_company.country_id.name or ''"/>
+            </div>
+        </div>
+    </template>
+
+    <!-- Homepage -->
+    <template id="homepage_salon" inherit_id="website.homepage" name="Bellagio homepage">
+        <xpath expr="//div[@id='wrap']" position="replace">
+            <div id="wrap" class="nail-home">
+                <section class="nail-hero text-center text-white">
+                    <div class="container py-5">
+                        <p class="text-uppercase small mb-2 opacity-75">Nail · Wax · Head Spa</p>
+                        <h1 class="display-4 fw-bold mb-3" t-out="res_company.name"/>
+                        <p class="lead mb-4">Chăm sóc móng, wax và gội đầu dưỡng sinh.</p>
+                        <a href="/dich-vu" class="btn btn-light btn-lg me-2">Xem dịch vụ &amp; bảng giá</a>
+                        <a href="/my" class="btn btn-outline-light btn-lg">Tài khoản khách hàng</a>
+                    </div>
+                </section>
+
+                <section class="container py-5">
+                    <div class="row g-4 text-center">
+                        <div class="col-md-4">
+                            <div class="nail-card h-100 p-4">
+                                <i class="fa fa-hand-paper-o fa-2x mb-3 nail-accent"/>
+                                <h4>Nail</h4>
+                                <p class="text-muted mb-0">Sơn gel, đắp bột, móng giả, pedicure và manicure.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="nail-card h-100 p-4">
+                                <i class="fa fa-leaf fa-2x mb-3 nail-accent"/>
+                                <h4>Wax</h4>
+                                <p class="text-muted mb-0">Wax lông mày, mặt, tay chân.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="nail-card h-100 p-4">
+                                <i class="fa fa-tint fa-2x mb-3 nail-accent"/>
+                                <h4>Head Spa</h4>
+                                <p class="text-muted mb-0">Gội đầu dưỡng sinh, massage da đầu.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="nail-portal-band py-5">
+                    <div class="container">
+                        <div class="row align-items-center g-4">
+                            <div class="col-lg-7">
+                                <h2 class="mb-3">Cổng khách hàng</h2>
+                                <p class="mb-2">Khách quen của tiệm được cấp tài khoản để tự xem:</p>
+                                <ul class="mb-0">
+                                    <li>Lịch hẹn sắp tới và trạng thái (đã đặt, đã check-in, đã hủy)</li>
+                                    <li>Lịch sử dịch vụ đã làm, thợ thực hiện và số tiền</li>
+                                    <li>Thông tin liên hệ của mình (tên, số điện thoại, email)</li>
+                                </ul>
+                            </div>
+                            <div class="col-lg-5 text-lg-end">
+                                <a href="/web/login?redirect=/my" class="btn btn-primary btn-lg">Đăng nhập</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="container py-5">
+                    <t t-call="nail_portal.salon_contact_block"/>
+                </section>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Service price list, read live from the POS service products -->
+    <template id="services_page" name="Dịch vụ &amp; Bảng giá">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Dịch vụ &amp; Bảng giá</t>
+            <div id="wrap" class="nail-services">
+                <section class="nail-hero nail-hero-sm text-white">
+                    <div class="container py-4">
+                        <h1 class="fw-bold mb-1">Dịch vụ &amp; Bảng giá</h1>
+                        <p class="mb-0 opacity-75">Giá niêm yết theo bảng giá tại quầy. Thời lượng là ước tính.</p>
+                    </div>
+                </section>
+                <section class="container py-5">
+                    <t t-if="not service_groups">
+                        <p class="text-muted">Chưa có dịch vụ nào.</p>
+                    </t>
+                    <div class="row g-4">
+                        <t t-foreach="service_groups.items()" t-as="group">
+                            <div class="col-lg-6">
+                                <div class="nail-card p-4 h-100">
+                                    <h3 class="h4 mb-3 nail-accent" t-out="group[0]"/>
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Dịch vụ</th>
+                                                <th class="text-end">Thời lượng</th>
+                                                <th class="text-end">Giá</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="group[1]" t-as="service">
+                                                <td t-out="service.name"/>
+                                                <td class="text-end text-muted text-nowrap">
+                                                    <t t-if="service.nail_duration"><t t-out="service.nail_duration"/> phút</t>
+                                                </td>
+                                                <td class="text-end text-nowrap fw-semibold"
+                                                    t-out="service.list_price"
+                                                    t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </section>
+                <section class="container pb-5">
+                    <t t-call="nail_portal.salon_contact_block"/>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

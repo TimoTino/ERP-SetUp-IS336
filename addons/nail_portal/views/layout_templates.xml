@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Header: the default text element shows placeholder phone/e-mail; show the salon phone instead -->
+    <record id="website.header_text_element" model="ir.ui.view">
+        <field name="active" eval="False"/>
+    </record>
+    <template id="header_salon_phone" inherit_id="website.placeholder_header_text_element" name="Salon header phone">
+        <xpath expr="." position="inside">
+            <div t-if="res_company.phone" t-attf-class="s_text_block #{_div_class}">
+                <a t-attf-href="tel:#{res_company.phone}" class="nav-link o_nav-link_secondary">
+                    <small><i class="fa fa-1x fa-fw fa-phone me-1"/>Đặt lịch: <span class="o_force_ltr" t-out="res_company.phone"/></small>
+                </a>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Footer: replace the placeholder "About us / Useful links" footer -->
+    <template id="footer_salon" inherit_id="website.footer_custom" name="Salon footer" priority="99">
+        <xpath expr="//div[@id='footer']" position="replace">
+            <div id="footer" class="oe_structure oe_structure_solo border-top" t-if="not no_footer">
+                <section class="pt32 pb16">
+                    <div class="container">
+                        <div class="row g-4">
+                            <div class="col-lg-4">
+                                <h5 t-out="website.name"/>
+                                <p class="small text-muted mb-0">Nail · Wax · Head Spa. Đặt lịch qua điện thoại;
+                                    khách quen xem lịch hẹn và lịch sử dịch vụ tại Tài khoản khách hàng.</p>
+                            </div>
+                            <div class="col-lg-4">
+                                <h5>Liên kết</h5>
+                                <ul class="list-unstyled small mb-0">
+                                    <li><a href="/">Trang chủ</a></li>
+                                    <li><a href="/dich-vu">Dịch vụ &amp; Bảng giá</a></li>
+                                    <li><a href="/my">Tài khoản khách hàng</a></li>
+                                    <li><a href="/contactus">Liên hệ</a></li>
+                                </ul>
+                            </div>
+                            <div class="col-lg-4">
+                                <h5>Liên hệ</h5>
+                                <ul class="list-unstyled small mb-0">
+                                    <li t-if="res_company.phone"><i class="fa fa-phone fa-fw me-2"/><a t-attf-href="tel:#{res_company.phone}" t-out="res_company.phone"/></li>
+                                    <li t-if="res_company.email"><i class="fa fa-envelope fa-fw me-2"/><a t-attf-href="mailto:#{res_company.email}" t-out="res_company.email"/></li>
+                                    <li><i class="fa fa-clock-o fa-fw me-2"/>T2, T4–T7: 9:00–19:00 (nghỉ CN, T3)</li>
+                                    <li><i class="fa fa-map-marker fa-fw me-2"/><t t-out="', '.join([p for p in [res_company.city, res_company.state_id.name, res_company.country_id.code] if p])"/></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="footer_salon_copyright" inherit_id="website.layout" name="Salon copyright" priority="99">
+        <xpath expr="//footer//span[hasclass('o_footer_copyright_name')]" position="replace">
+            <span class="o_footer_copyright_name me-2 small">© <t t-out="website.name"/> – đồ án IS336 (dữ liệu mẫu)</span>
+        </xpath>
+    </template>
+</odoo>

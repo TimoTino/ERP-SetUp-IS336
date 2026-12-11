@@ -15,7 +15,8 @@ class CalendarEvent(models.Model):
 
     is_salon_appointment = fields.Boolean("Lịch hẹn tiệm", index=True)
     customer_id = fields.Many2one("res.partner", "Khách hàng", index=True)
-    customer_phone = fields.Char(related="customer_id.phone", string="SĐT khách")
+    # Editable so the phone can be typed right on the appointment (it is saved on the customer)
+    customer_phone = fields.Char(related="customer_id.phone", string="SĐT khách", readonly=False)
     service_ids = fields.Many2many(
         "product.product", "calendar_event_nail_service_rel", "event_id", "product_id",
         string="Dịch vụ", domain="[('categ_id.complete_name', '=like', 'Dịch vụ%')]",
@@ -33,10 +34,28 @@ class CalendarEvent(models.Model):
     def default_get(self, fields_list):
         res = super().default_get(fields_list)
         if self.env.context.get("default_is_salon_appointment") and "alarm_ids" in fields_list:
-            reminder = self.env.ref("calendar.alarm_mail_1", raise_if_not_found=False)  # email 3h before
+            reminder = self.env.ref("nail_appointment.alarm_sms_3h", raise_if_not_found=False)  # SMS 3h before
             if reminder:
                 res["alarm_ids"] = [(6, 0, reminder.ids)]
         return res
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        events = super().create(vals_list)
+        events._nail_sync_customer_attendee()
+        return events
+
+    def write(self, vals):
+        res = super().write(vals)
+        if "customer_id" in vals:
+            self._nail_sync_customer_attendee()
+        return res
+
+    def _nail_sync_customer_attendee(self):
+        """The customer must be an attendee: reminders (SMS) are sent to attendees."""
+        for event in self.filtered(lambda e: e.is_salon_appointment and e.customer_id
+                                   and e.customer_id not in e.partner_ids):
+            event.partner_ids = [(4, event.customer_id.id)]
 
     @api.onchange("service_ids")
     def _onchange_nail_services(self):
@@ -63,6 +82,28 @@ class CalendarEvent(models.Model):
     def _nail_technicians(self):
         return self.env["hr.employee"].search([]).filtered(
             lambda e: "thợ" in (e.job_title or "").lower())
+
+    @api.model
+    def _nail_worked_seconds(self, employee, start, stop, compute_leaves=True):
+        """Seconds of [start, stop] (naive UTC) inside the employee's own shift, minus approved time off."""
+        calendar = employee.resource_calendar_id or self.env.company.resource_calendar_id
+        if not calendar or not employee.resource_id:
+            return 0
+        start_utc, stop_utc = pytz.utc.localize(start), pytz.utc.localize(stop)
+        intervals = calendar._work_intervals_batch(
+            start_utc, stop_utc, resources=employee.resource_id,
+            compute_leaves=compute_leaves)[employee.resource_id.id]
+        return sum((b - a).total_seconds() for a, b, _rec in intervals)
+
+    @api.model
+    def _nail_staff_problem(self, employee, start, stop):
+        """None when the technician works the whole slot, else 'leave' or 'shift'."""
+        needed = (stop - start).total_seconds() - 60
+        if self._nail_worked_seconds(employee, start, stop) >= needed:
+            return None
+        if self._nail_worked_seconds(employee, start, stop, compute_leaves=False) >= needed:
+            return "leave"
+        return "shift"
 
     def _check_nail_opening_hours(self):
         self.ensure_one()
@@ -94,28 +135,46 @@ class CalendarEvent(models.Model):
                                    and e.salon_state in ACTIVE_STATES):
             if not event.customer_id:
                 raise ValidationError(_("Lịch hẹn tiệm phải có khách hàng (BP-08.a)."))
+            if not event.customer_id.phone:
+                raise ValidationError(_(
+                    "Khách \"%(name)s\" chưa có số điện thoại. Số điện thoại là bắt buộc để tra cứu "
+                    "khách và gửi tin nhắn nhắc lịch.", name=event.customer_id.name))
             if event.guest_count < 1:
                 raise ValidationError(_("Số khách phải từ 1 trở lên."))
             event._check_nail_opening_hours()
+            tz = self._nail_tz()
+            slot = "%s–%s" % (self._nail_local(event.start, tz).strftime("%H:%M"),
+                              self._nail_local(event.stop, tz).strftime("%H:%M"))
             overlapping = self.search([
                 ("id", "!=", event.id), ("is_salon_appointment", "=", True),
                 ("salon_state", "in", ACTIVE_STATES),
                 ("start", "<", event.stop), ("stop", ">", event.start)])
             if event.staff_id:
+                problem = self._nail_staff_problem(event.staff_id, event.start, event.stop)
+                if problem == "leave":
+                    raise ValidationError(_(
+                        "BP-07-E02: %(staff)s nghỉ phép trong khung giờ %(slot)s. "
+                        "Vui lòng chọn thợ khác hoặc đổi giờ.", staff=event.staff_id.name, slot=slot))
+                if problem == "shift":
+                    raise ValidationError(_(
+                        "BP-07-E02: Khung giờ %(slot)s nằm ngoài ca làm của %(staff)s. "
+                        "Vui lòng chọn thợ khác hoặc đổi giờ.", staff=event.staff_id.name, slot=slot))
                 clash = overlapping.filtered(lambda o: o.staff_id == event.staff_id)[:1]
                 if clash:
-                    tz = self._nail_tz()
                     raise ValidationError(_(
                         "BP-07-E02: %(staff)s đã có lịch \"%(other)s\" lúc %(start)s–%(stop)s. "
                         "Vui lòng chọn thợ khác hoặc đổi giờ.", staff=event.staff_id.name, other=clash.name,
                         start=self._nail_local(clash.start, tz).strftime("%H:%M"),
                         stop=self._nail_local(clash.stop, tz).strftime("%H:%M")))
-            capacity = len(self._nail_technicians())
+            # Capacity = technicians whose shift covers the slot and who are not on time off
+            on_duty = self._nail_technicians().filtered(
+                lambda t: not self._nail_staff_problem(t, event.start, event.stop))
+            capacity = len(on_duty)
             booked = sum(overlapping.mapped("guest_count")) + event.guest_count
-            if capacity and booked > capacity:
+            if booked > capacity:
                 raise ValidationError(_(
-                    "BP-07-E01: Khung giờ này đã kín (%(booked)s khách cho %(capacity)s thợ). "
-                    "Vui lòng chọn giờ khác.", booked=booked, capacity=capacity))
+                    "BP-07-E01: Khung giờ %(slot)s đã kín (%(booked)s khách, %(capacity)s thợ đang trong ca). "
+                    "Vui lòng chọn giờ khác.", slot=slot, booked=booked, capacity=capacity))
 
     # Steps 15-17 / E04-E05
     def action_salon_checkin(self):

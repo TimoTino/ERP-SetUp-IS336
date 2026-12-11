@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Two cards on /my -->
+    <template id="portal_my_home_salon" name="Salon: appointments / services" inherit_id="portal.portal_my_home"
+              customize_show="True" priority="25">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <t t-set="portal_client_category_enable" t-value="True"/>
+        </xpath>
+        <div id="portal_client_category" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/nail_portal/static/src/img/appointment.svg'"/>
+                <t t-set="title">Lịch hẹn của tôi</t>
+                <t t-set="url" t-value="'/my/appointments'"/>
+                <t t-set="text">Lịch hẹn sắp tới và đã qua tại tiệm</t>
+                <t t-set="placeholder_count" t-value="'nail_appointment_count'"/>
+            </t>
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/nail_portal/static/src/img/services.svg'"/>
+                <t t-set="title">Lịch sử dịch vụ</t>
+                <t t-set="url" t-value="'/my/services'"/>
+                <t t-set="text">Các dịch vụ đã làm, thợ thực hiện và số tiền</t>
+                <t t-set="placeholder_count" t-value="'nail_service_count'"/>
+            </t>
+        </div>
+    </template>
+
+    <template id="portal_breadcrumbs_salon" name="Salon portal breadcrumbs" inherit_id="portal.portal_breadcrumbs"
+              priority="25">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'nail_appointments'" class="breadcrumb-item active">Lịch hẹn của tôi</li>
+            <li t-if="page_name == 'nail_services'" class="breadcrumb-item active">Lịch sử dịch vụ</li>
+        </xpath>
+    </template>
+
+    <template id="portal_my_appointments" name="My salon appointments">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Lịch hẹn của tôi</t>
+            </t>
+            <div t-if="not appointments" class="alert alert-info">
+                Không có lịch hẹn nào.
+                <t t-if="shop_phone">Gọi <strong t-out="shop_phone"/> để đặt lịch.</t>
+            </div>
+            <t t-else="" t-call="portal.portal_table">
+                <thead>
+                    <tr>
+                        <th>Ngày</th>
+                        <th>Giờ</th>
+                        <th>Dịch vụ</th>
+                        <th>Thợ</th>
+                        <th class="text-center">Số khách</th>
+                        <th class="text-end">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="appointments" t-as="a">
+                        <td class="text-nowrap" t-out="a['start'].strftime('%d/%m/%Y')"/>
+                        <td class="text-nowrap" t-out="'%s – %s' % (a['start'].strftime('%H:%M'), a['stop'].strftime('%H:%M'))"/>
+                        <td t-out="', '.join(a['event'].service_ids.mapped('name')) or '—'"/>
+                        <td t-out="a['event'].staff_id.name or 'Tiệm sắp xếp'"/>
+                        <td class="text-center" t-out="a['event'].guest_count"/>
+                        <td class="text-end"><span t-attf-class="badge rounded-pill #{a['state'][1]}" t-out="a['state'][0]"/></td>
+                    </tr>
+                </tbody>
+            </t>
+            <p class="text-muted small mt-3">
+                Muốn đổi hoặc hủy lịch, vui lòng gọi tiệm<t t-if="shop_phone"> (<t t-out="shop_phone"/>)</t>.
+                Quá giờ hẹn 30 phút mà chưa đến, lịch sẽ được đánh dấu "Không đến".
+            </p>
+        </t>
+    </template>
+
+    <template id="portal_my_services" name="My salon service history">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Lịch sử dịch vụ</t>
+            </t>
+            <div t-if="not service_lines" class="alert alert-info">Chưa có dịch vụ nào được ghi nhận.</div>
+            <t t-else="" t-call="portal.portal_table">
+                <thead>
+                    <tr>
+                        <th>Ngày</th>
+                        <th>Dịch vụ</th>
+                        <th>Thợ thực hiện</th>
+                        <th class="text-end">SL</th>
+                        <th class="text-end">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="service_lines" t-as="s">
+                        <td class="text-nowrap" t-out="s['date'].strftime('%d/%m/%Y %H:%M')"/>
+                        <td t-out="s['line'].product_id.name"/>
+                        <td t-out="s['line'].nail_employee_id.name or '—'"/>
+                        <td class="text-end" t-out="'%g' % s['line'].qty"/>
+                        <td class="text-end text-nowrap" t-out="s['line'].price_subtotal_incl"
+                            t-options="{'widget': 'monetary', 'display_currency': s['line'].currency_id}"/>
+                    </tr>
+                </tbody>
+            </t>
+        </t>
+    </template>
+</odoo>

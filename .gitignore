@@ -5,6 +5,8 @@ config/odoo.conf
 # One-off odoo shell scripts that seeded/configured the DB (results live in the DB backup)
 scripts/
 
+bi/
+
 # Python cache
 __pycache__/
 *.py[cod]

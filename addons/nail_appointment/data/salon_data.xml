@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- BP-07 step 11: SMS reminder 3 hours before the appointment.
+         Delivery goes through Odoo IAP SMS and needs SMS credits on the database. -->
+    <record id="alarm_sms_3h" model="calendar.alarm">
+        <field name="name">SMS - 3 giờ trước giờ hẹn</field>
+        <field name="alarm_type">sms</field>
+        <field name="duration">3</field>
+        <field name="interval">hours</field>
+    </record>
+</odoo>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="nail_pos.ControlButtons" t-inherit="point_of_sale.ControlButtons" t-inherit-mode="extension">
+        <xpath expr="//SelectPartnerButton" position="after">
+            <button t-if="!props.showRemainingButtons" class="btn btn-secondary btn-lg border-0 text-truncate"
+                    t-on-click="() => this.clickNailTechnician()">
+                <i class="fa fa-user-circle me-1"/>
+                <t t-if="nailSelectedLine and nailSelectedLine.nail_employee_id" t-esc="nailSelectedLine.nail_employee_id.name"/>
+                <t t-else="">Thợ</t>
+            </button>
+        </xpath>
+    </t>
+
+    <t t-name="nail_pos.Orderline" t-inherit="point_of_sale.Orderline" t-inherit-mode="extension">
+        <xpath expr="//ul[hasclass('info-list')]" position="inside">
+            <li t-if="line.nail_employee_id" class="nail-technician">
+                <i class="fa fa-user-circle me-1"/>Thợ: <t t-esc="line.nail_employee_id.name"/>
+            </li>
+        </xpath>
+    </t>
+</templates>

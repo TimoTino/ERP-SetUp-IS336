@@ -27,9 +27,9 @@ docker compose down -v        # xóa dữ liệu
 
 Công ty: United States, USD, `l10n_us` + `l10n_us_account`, giao diện tiếng Việt.
 
-`point_of_sale`, `pos_hr` (chọn nhân viên trên POS), `stock`, `mrp` (BOM kiểu kit) + `pos_mrp`, `purchase` + `purchase_stock`, `account` (Invoicing), `contacts`, `crm`, `calendar`, `hr`, `base_automation` (automation rules – việc #57), `spreadsheet_dashboard` (dashboard BI – việc #56).
+`point_of_sale`, `pos_hr` (chọn nhân viên trên POS), `hr_holidays` (nghỉ phép của thợ), `calendar_sms` (SMS nhắc lịch), `stock`, `mrp` (BOM kiểu kit) + `pos_mrp`, `purchase` + `purchase_stock`, `account` (Invoicing), `contacts`, `crm`, `calendar`, `hr`, `base_automation` (automation rules – việc #57), `spreadsheet_dashboard` (dashboard BI – việc #56).
 
-⚠️ **Appointments (`appointment`) là module Enterprise** → không có trên Community. Đặt lịch (BP-07) dùng `calendar` + CRM, hoặc giữ Fresha.
+⚠️ **Appointments (`appointment`) là module Enterprise** → không có trên Community. Đặt lịch (BP-07) dùng `calendar` + module tự viết `nail_appointment` (thay Fresha).
 
 ## Dữ liệu chủ (master data, DB `is336`)
 
@@ -41,12 +41,13 @@ Nguồn: 📋 **nhóm tổng hợp** (file master data của Đạt trên Drive,
 | Vật tư VT01–VT45 (đơn vị, giá mua, tồn đầu kỳ, vị trí kệ) | 45 | 📋 | Tổng giá trị tồn ≈ 4.356 USD |
 | Quy tắc tái đặt hàng (min/max) | 42 | 📋 | VT43–45 (dụng cụ) không có vì min = 0 |
 | BOM kit / dòng định mức | 37 / 308 | 📋 | Định mức nhóm ước lượng từ dung tích bao bì |
-| Nhà cung cấp NCC01 Prairie Nail Wholesale, NCC02 Sooner Spa & Salon Supply, NCC03 Local Beauty Supply | 3 | ⚠️ | Tên, SĐT 555-01xx, email example.com **hư cấu**; thời gian giao, điều khoản thanh toán tự đặt |
+| Nhà cung cấp NCC01 Prairie Nail Wholesale, NCC02 Sooner Spa & Salon Supply, NCC03 Local Beauty Supply | 3 | ⚠️ | Tên, SĐT +1 405-555-01xx, email example.com **hư cấu**; thời gian giao, điều khoản thanh toán tự đặt |
 | Bảng giá mua theo NCC | 89 dòng | 📋 + ⚠️ | Giá NCC chính theo file của Đạt; giá NCC03 (đắt hơn ~15%) là giả định |
 | Tỷ lệ hoa hồng: nail 50%, head spa 45%, wax 40% | 38 dịch vụ | ⚠️ | Chủ tiệm chưa cho tỷ lệ thật |
 | Chi phí CP01 Thuê mặt bằng, CP02 Điện nước gas, CP08 Chi phí khác + NCC chủ nhà, công ty tiện ích | 3 | ⚠️ | Số tiền và đối tác đều giả định |
-| Khách hàng KH001–KH080 (50 tên Mỹ, 30 tên Việt) | 80 | 🎭 | Thẻ "Khách mẫu (dữ liệu giả)", SĐT +1 555-01xx, không có email |
-| Nhân viên: Chủ tiệm, Thu ngân, Thợ 1–3 | 5 | 🎭 | Số người đúng theo phỏng vấn, tên giả; PIN POS 1111–5555 chỉ để test |
+| Khách hàng KH001–KH080 (50 tên Mỹ, 30 tên Việt) | 80 | 🎭 | Thẻ "Khách mẫu (dữ liệu giả)", SĐT +1 405-555-01xx (mã vùng Oklahoma + dải 555 hư cấu, đủ định dạng để Odoo tạo SMS), không có email |
+| Nhân viên: Chủ tiệm, Thu ngân, Thợ 1–3 | 5 | 🎭 | Số người đúng theo phỏng vấn, tên giả; PIN POS 1111–5555 chỉ để test. Chủ tiệm là quản lý POS (duyệt bán khi thiếu vật tư) |
+| Ca làm của thợ: Thợ 1, 2 cả ngày 9:00–19:00; Thợ 3 chiều 13:00–19:00 (các ngày tiệm mở) | 2 lịch làm việc | ⚠️ | `scripts/shifts_assumed.py`; chủ tiệm chưa cho lịch thật. Giờ là giờ Việt Nam (để nhóm dễ demo) |
 
 ## Custom module
 
@@ -58,18 +59,29 @@ Nguồn: 📋 **nhóm tổng hợp** (file master data của Đạt trên Drive,
 
 Đặt lịch trên Odoo theo đặc tả BP-07 TO-BE (bản Community không có Appointments). Menu **Lịch → Lịch hẹn tiệm** (lịch tuần, màu theo thợ; danh sách; form).
 - Lịch hẹn gồm: khách (tìm theo tên/SĐT, tạo mới ngay = BP-08.a), dịch vụ (nhiều), số khách, thợ (không bắt buộc), giờ bắt đầu; **giờ kết thúc tự tính** từ "Thời lượng dịch vụ (phút)" trên sản phẩm (trường mới `nail_duration`, nằm dưới Danh mục trong form sản phẩm); tên lịch tự điền "Dịch vụ – Khách".
-- Kiểm tra khi lưu: **E01** ngày nghỉ (CN, T3) / ngoài 9:00–19:00 (theo lịch làm việc công ty) / khung giờ kín (tổng khách trùng giờ > số nhân viên có chức danh chứa "Thợ"); **E02** thợ đã có lịch trùng giờ.
+- Kiểm tra khi lưu: **SĐT khách bắt buộc** (nhập được ngay trên lịch hẹn); **E01** ngày nghỉ (CN, T3) / ngoài 9:00–19:00 (theo lịch làm việc công ty) / khung giờ kín (tổng khách trùng giờ > số thợ **đang trong ca và không nghỉ phép**); **E02** thợ nghỉ phép (đơn nghỉ đã duyệt, `hr_holidays`) / ngoài ca làm (lịch làm việc riêng của thợ) / đã có lịch trùng giờ.
 - Trạng thái: Đã đặt → **Check-in** (ghi giờ check-in) / **Hủy lịch** (E05) / **Không đến** (E04). Tác vụ định kỳ 15 phút tự chuyển lịch "Đã đặt" quá giờ hẹn 30 phút sang "Không đến".
-- Nhắc lịch mặc định: Email 3 giờ trước (chỉ gửi được khi khách có email và đã cấu hình mail server; SMS cần IAP) — hạn chế so với Fresha, ghi vào báo cáo.
-- E06 (walk-in) là quy định của tiệm, không xử lý trên hệ thống. Chuyển sang POS (bước 16): thu ngân chọn đúng khách trong POS.
+- Nhắc lịch mặc định: **SMS 3 giờ trước** (`calendar_sms`; khách tự được thêm vào người tham dự). Odoo tạo tin nhắn nhưng **gửi thật cần mua SMS credit (IAP)** — chưa mua, tin ở trạng thái lỗi "không đủ credit".
+- E06 (walk-in) là quy định của tiệm, không xử lý trên hệ thống. Check-in tạo đơn POS nháp: xem module `nail_pos`.
 - Đã test (shell, rollback): đặt hợp lệ, E01 ×3, E02, check-in, hủy, cron không đến.
 - Trước khi dùng thật: nhập `nail_duration` cho từng dịch vụ (cột `thoi_gian_phut` trong `01_dich_vu.csv`).
 
 ## Module tự viết 2: `nail_salon_checks` 
 
 - **BP-08 – kiểm tra trùng SĐT khách:** khi lưu liên hệ, nếu SĐT (chỉ so phần chữ số, có/không có mã +1 đều tính là trùng) đã thuộc một liên hệ khác đang hoạt động thì báo lỗi "BP-08: Số điện thoại … đã thuộc khách …" và không cho lưu. Không áp dụng cho liên hệ trong cùng công ty và liên hệ của nhân viên. Áp dụng cả khi tạo khách mới ngay trong lịch hẹn (BP-08.a) và trên POS.
-- **BP-02 – cảnh báo dịch vụ chưa có BOM:** khi đơn POS thanh toán xong, dịch vụ nào (nhóm "Dịch vụ/…") chưa có BOM kiểu kit thì vẫn bán bình thường, nhưng: ghi chú vào chatter của đơn POS, và tạo hoạt động To-Do "Dịch vụ chưa có BOM (BP-02)" cho Administrator trên sản phẩm đó (không tạo trùng khi hoạt động cũ chưa xong). Chủ tiệm tạo BOM và điều chỉnh tồn kho thủ công → khớp với ngoại lệ "không chặn đơn" của BP-02 (báo cáo mục 3.4.2 đang ghi "chặn đơn", cần sửa).
+- **BP-02 – kiểm tra vật tư (sửa tối 27/11):** kiểm tra **lúc check-in**, trước khi tạo đơn POS (không chặn sau khi khách đã trả tiền). Thiếu vật tư → chưa tạo đơn, hộp thoại chỉ cho chủ tiệm (quản lý POS) xác nhận vẫn bán. Dịch vụ chưa có BOM → nhân viên kiểm tra vật tư thực tế tại kệ, đánh dấu ô xác nhận rồi mới tạo đơn. Bấm "Chưa tạo đơn" thì khách vẫn được check-in; sau đó bấm **Tạo đơn POS** trên lịch hẹn (kiểm tra lại). Trên POS, nếu thu ngân thêm/đổi dịch vụ so với lúc check-in, POS kiểm tra lại **khi bấm Thanh toán** (trước khi nhận tiền); thiếu thợ cũng báo ở bước này. Mất mạng → không chặn.
+- **BP-02 – ghi nhận dịch vụ chưa có BOM:** khi đơn POS thanh toán xong, dịch vụ nào (nhóm "Dịch vụ/…") chưa có BOM kiểu kit: ghi chú vào chatter của đơn POS, và tạo hoạt động To-Do "Dịch vụ chưa có BOM (BP-02)" cho Administrator trên sản phẩm đó (không tạo trùng khi hoạt động cũ chưa xong). Chủ tiệm tạo BOM và điều chỉnh tồn kho thủ công.
 - Đã test (shell, rollback): trùng SĐT bị chặn với 3 cách viết, SĐT khác và liên hệ con cùng công ty vẫn lưu được; đơn POS có dịch vụ không BOM tạo đúng 1 hoạt động + ghi chú, dịch vụ có BOM không bị cảnh báo.
+
+- Đã test trên giao diện POS (27/11): dịch vụ chưa có BOM hỏi xác nhận; thiếu vật tư chặn thu ngân; chủ tiệm bấm Vẫn bán → đơn có ghi chú.
+- Đã test tối 27/11 (giao diện): check-in lịch có DV03 (thiếu vật tư) + DV14 (chưa BOM) → hộp thoại, xác nhận → đơn nháp; POS bấm Thanh toán đi thẳng sang màn hình nhận tiền; thêm dịch vụ → POS kiểm tra lại và chặn thu ngân trước khi nhận tiền.
+
+## Module tự viết 4: `nail_pos` (27/11)
+
+- **Check-in tạo đơn POS nháp** (BP-07 → BP-02 → BP-01): bấm Check-in trên lịch hẹn → kiểm tra vật tư (xem trên) → đơn nháp trong phiên POS đang mở (khách, dịch vụ × số khách, thợ trên từng dòng), hiện ngay trên màn hình POS (Đơn hàng → Tải đơn hàng). Chưa mở phiên → vẫn check-in, báo lỗi; mở phiên rồi bấm **Tạo đơn POS** trên lịch hẹn. Nút **Đơn POS** trên lịch hẹn.
+- **Thợ theo từng dòng** (`pos.order.line.nail_employee_id`): nút **Thợ** trên POS (chọn dòng trước), tên thợ hiện trên dòng và hóa đơn. Còn dòng chưa có thợ → bấm Thanh toán bị báo lỗi, chưa sang màn hình nhận tiền (BP-01-E01).
+- **Lịch sử dịch vụ theo thợ** (BP-08): nút **Lịch sử dịch vụ** trên hồ sơ khách; menu POS → Lịch sử dịch vụ (theo thợ).
+- Đã test trên giao diện POS (27/11): check-in → đơn nháp hiện trên POS, chặn khi thiếu thợ, gán thợ, thanh toán, hóa đơn có tên thợ.
 
 ## Module tự viết 3: nail_commission
 

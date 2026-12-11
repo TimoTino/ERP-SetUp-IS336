@@ -29,7 +29,7 @@
                             <field name="customer_id" required="1"
                                    context="{'default_customer_rank': 1}"
                                    placeholder="Tìm theo tên hoặc số điện thoại"/>
-                            <field name="customer_phone"/>
+                            <field name="customer_phone" required="1" placeholder="Bắt buộc, dùng để nhắn tin nhắc lịch"/>
                             <field name="guest_count"/>
                         </group>
                         <group string="Thời gian và thợ">

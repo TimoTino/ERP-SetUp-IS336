@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_nail_history" model="ir.ui.view">
+        <field name="name">res.partner.form.nail.history</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_nail_service_history" type="object" class="oe_stat_button"
+                        icon="fa-history" invisible="not nail_service_count">
+                    <field name="nail_service_count" widget="statinfo" string="Lịch sử dịch vụ"/>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

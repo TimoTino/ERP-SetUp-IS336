@@ -1,0 +1,2 @@
+Odoo is336 (http://localhost:8070)
+admin password (reset 2026-12-10): qUbGBOnjhP4uWfzb

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Children of website.main_menu are copied to every website by website.menu.create -->
+    <record id="menu_services" model="website.menu">
+        <field name="name">Dịch vụ &amp; Bảng giá</field>
+        <field name="url">/dich-vu</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" type="int">20</field>
+    </record>
+    <record id="menu_my_portal" model="website.menu">
+        <field name="name">Tài khoản khách hàng</field>
+        <field name="url">/my</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" type="int">50</field>
+    </record>
+</odoo>
