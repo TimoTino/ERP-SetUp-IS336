@@ -1,0 +1,66 @@
+<odoo>
+    <record id="view_revenue_graph" model="ir.ui.view">
+        <field name="name">nail.revenue.graph</field>
+        <field name="model">pos.order.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <graph string="Doanh thu" type="bar" sample="0">
+                <field name="nail_commission_date" interval="week"/>
+                <field name="price_subtotal_incl" type="measure" string="Doanh thu"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_revenue_pivot" model="ir.ui.view">
+        <field name="name">nail.revenue.pivot</field>
+        <field name="model">pos.order.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <pivot string="Doanh thu">
+                <field name="nail_commission_date" interval="month" type="col"/>
+                <field name="nail_employee_id" type="row"/>
+                <field name="price_subtotal_incl" type="measure" string="Doanh thu"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_revenue_search" model="ir.ui.view">
+        <field name="name">nail.revenue.search</field>
+        <field name="model">pos.order.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="nail_employee_id"/>
+                <filter name="paid" string="Đơn đã thanh toán" domain="[('nail_order_state', 'in', ['paid', 'done'])]"/>
+                <filter name="period" string="Ngày bán" date="nail_commission_date"/>
+                <group>
+                    <filter name="by_day" string="Theo ngày" context="{'group_by': 'nail_commission_date:day'}"/>
+                    <filter name="by_month" string="Theo tháng" context="{'group_by': 'nail_commission_date:month'}"/>
+                    <filter name="by_year" string="Theo năm" context="{'group_by': 'nail_commission_date:year'}"/>
+                    <filter name="by_tech" string="Theo thợ" context="{'group_by': 'nail_employee_id'}"/>
+                    <filter name="by_service" string="Theo dịch vụ" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_revenue" model="ir.actions.act_window">
+        <field name="name">Doanh thu tiệm</field>
+        <field name="res_model">pos.order.line</field>
+        <field name="view_mode">graph,pivot</field>
+        <field name="search_view_id" ref="view_revenue_search"/>
+        <field name="context">{'search_default_paid': 1}</field>
+    </record>
+    <record id="action_revenue_graph" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="action_revenue"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_revenue_graph"/>
+        <field name="sequence">1</field>
+    </record>
+    <record id="action_revenue_pivot" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="action_revenue"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_revenue_pivot"/>
+        <field name="sequence">2</field>
+    </record>
+    <menuitem id="menu_revenue" name="Doanh thu tiệm" parent="point_of_sale.menu_point_rep"
+              action="action_revenue" sequence="1" groups="point_of_sale.group_pos_manager"/>
+</odoo>

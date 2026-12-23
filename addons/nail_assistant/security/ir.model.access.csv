@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_forecast_owner,forecast owner,model_nail_supply_forecast,point_of_sale.group_pos_manager,1,1,1,1
+access_forecast_buyer,forecast buyer,model_nail_supply_forecast,purchase.group_purchase_user,1,1,1,1
+access_note_owner,note owner,model_nail_supply_note,point_of_sale.group_pos_manager,1,1,1,1
+access_note_buyer,note buyer,model_nail_supply_note,purchase.group_purchase_user,1,1,1,1

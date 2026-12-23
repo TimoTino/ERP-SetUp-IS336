@@ -1,0 +1,85 @@
+<odoo>
+    <record id="view_note_list" model="ir.ui.view">
+        <field name="name">nail.supply.note.list</field>
+        <field name="model">nail.supply.note</field>
+        <field name="arch" type="xml">
+            <list editable="top">
+                <field name="name"/>
+                <field name="valid_until"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_note" model="ir.actions.act_window">
+        <field name="name">Ghi chú cho AI</field>
+        <field name="res_model">nail.supply.note</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html"><p>Ghi điều AI cần biết, ví dụ "Tuần sau đông khách dịp lễ". Không ghi thông tin khách hàng.</p></field>
+    </record>
+    <record id="view_forecast_list" model="ir.ui.view">
+        <field name="name">nail.supply.forecast.list</field>
+        <field name="model">nail.supply.forecast</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="state == 'order'" decoration-warning="state == 'check'">
+                <header>
+                    <button name="action_create_rfq" type="object" string="Tạo đơn mua nháp" class="btn-primary"/>
+                    <button name="action_recompute" type="object" string="Tính lại dự báo" display="always"/>
+                    <button name="action_ask_ai" type="object" string="Hỏi AI" display="always"/>
+                    <button name="%(nail_assistant.action_note)d" type="action" string="Ghi chú cho AI" display="always"/>
+                    <button name="action_override_report" type="object" string="Báo cáo duyệt/bác bỏ" display="always"/>
+                </header>
+                <field name="product_id"/>
+                <field name="uom_id"/>
+                <field name="on_hand"/>
+                <field name="incoming" optional="show"/>
+                <field name="daily_demand"/>
+                <field name="days_left"/>
+                <field name="method" optional="show"/>
+                <field name="error_rate" optional="show"/>
+                <field name="confidence"/>
+                <field name="vendor_id"/>
+                <field name="lead_days" optional="hide"/>
+                <field name="base_qty" optional="show"/>
+                <field name="suggested_qty"/>
+                <field name="state" widget="badge" decoration-danger="state == 'order'"
+                       decoration-warning="state == 'check'"/>
+                <field name="note_effect" optional="show"/>
+                <field name="reason" optional="show"/>
+                <field name="rule_result" optional="show"/>
+                <field name="source" optional="show"/>
+                <field name="purchase_id"/>
+                <field name="data_to" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_forecast_search" model="ir.ui.view">
+        <field name="name">nail.supply.forecast.search</field>
+        <field name="model">nail.supply.forecast</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <filter name="todo" string="Cần xử lý" domain="[('state', '!=', 'ok')]"/>
+                <group>
+                    <filter name="by_vendor" string="Nhà cung cấp" context="{'group_by': 'vendor_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_forecast" model="ir.actions.act_window">
+        <field name="name">Dự báo vật tư</field>
+        <field name="res_model">nail.supply.forecast</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html"><p>Bấm "Tính lại dự báo" để lập dự báo từ lịch sử xuất kho.</p></field>
+    </record>
+    <record id="action_forecast_recompute" model="ir.actions.server">
+        <field name="name">Dự báo vật tư</field>
+        <field name="model_id" ref="model_nail_supply_forecast"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_recompute()</field>
+    </record>
+    <menuitem id="menu_note" name="Ghi chú cho AI" parent="purchase.menu_purchase_root" action="action_note"
+              sequence="51" groups="point_of_sale.group_pos_manager,purchase.group_purchase_user"/>
+    <menuitem id="menu_forecast" name="Dự báo vật tư" parent="purchase.menu_purchase_root"
+              action="action_forecast_recompute" sequence="50"
+              groups="point_of_sale.group_pos_manager,purchase.group_purchase_user"/>
+</odoo>

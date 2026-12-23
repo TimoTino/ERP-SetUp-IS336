@@ -1,12 +1,17 @@
 {
     "name": "Nail Commission",
-    "summary": "Commission rate per salon service (BP-05). Calculation comes in a later version.",
-    "version": "19.0.1.0.0",
+    "summary": "Commission per POS service line, commission periods approved and paid by the owner (BP-05)",
+    "version": "19.0.2.0.0",
     "category": "Point of Sale",
     "author": "IS336 group",
     "license": "LGPL-3",
-    "depends": ["product", "point_of_sale"],
-    "data": ["views/product_views.xml"],
+    "depends": ["product", "point_of_sale", "nail_pos"],
+    "data": [
+        "security/ir.model.access.csv",
+        "views/product_views.xml",
+        "views/commission_views.xml",
+    ],
+    "post_init_hook": "post_init_hook",
     "installable": True,
     "application": False,
 }

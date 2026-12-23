@@ -31,6 +31,9 @@ services:
       HOST: db
       USER: ${DB_USER}
       PASSWORD: ${DB_PASSWORD}
+      # Optional: "Hỏi AI" on the supply forecast. Put the key in .env (never commit or share that file)
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
     volumes:
       - odoo-data:/var/lib/odoo
       - ./config:/etc/odoo

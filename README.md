@@ -83,9 +83,13 @@ Nguồn: 📋 **nhóm tổng hợp** (file master data của Đạt trên Drive,
 - **Lịch sử dịch vụ theo thợ** (BP-08): nút **Lịch sử dịch vụ** trên hồ sơ khách; menu POS → Lịch sử dịch vụ (theo thợ).
 - Đã test trên giao diện POS (27/11): check-in → đơn nháp hiện trên POS, chặn khi thiếu thợ, gán thợ, thanh toán, hóa đơn có tên thợ.
 
-## Module tự viết 3: nail_commission
+## Module tự viết 3: `nail_commission` (BP-05, cập nhật 16/12)
 
-Thêm trường `nail_commission_rate` (0–100%) trên `product.template`, hiện trên form và danh sách sản phẩm bán được. Phần tính hoa hồng theo thợ (BP-05) làm sau.
+- Trường **Tỷ lệ hoa hồng (%)** trên sản phẩm dịch vụ.
+- Khi đơn POS thanh toán: mỗi dòng có thợ được ghi tỷ lệ + tiền hoa hồng (đổi tỷ lệ về sau không đổi số cũ). Dòng hoàn tiền trừ đúng thợ và tỷ lệ của đơn gốc.
+- Menu **Điểm bán hàng → Hoa hồng thợ** (chỉ quản lý POS): *Kỳ hoa hồng* (Tính → Duyệt → Đánh dấu đã chi, có điều chỉnh kèm lý do) và *Phân tích hoa hồng* (pivot theo thợ / ngày; sửa thợ trong danh sách rồi bấm Tính lại).
+- Chưa làm: bảng lương, bút toán chi hoa hồng, chia một dịch vụ cho nhiều thợ, thợ tự xem trên tài khoản riêng.
+- Test: `docker compose run --rm odoo odoo -d <ban_sao_db> -u nail_commission --test-enable --test-tags /nail_commission --stop-after-init --no-http` (chạy trên bản sao DB; Git Bash cần `MSYS_NO_PATHCONV=1`).
 
 ## Backup / restore
 
