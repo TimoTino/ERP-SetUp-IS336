@@ -5,6 +5,19 @@ $nail-plum: #5b2a4a;
     background: linear-gradient(135deg, $nail-plum 0%, $nail-rose 100%);
     padding: 4rem 0;
     &.nail-hero-sm { padding: 1.5rem 0; }
+    // Homepage photo: static/src/img/hero.png (black and gold poster, logo on the right).
+    // Layers, top first: shade behind the text, warm golden glow around the logo, photo.
+    &:not(.nail-hero-sm) {
+        background:
+            radial-gradient(ellipse 34% 62% at 50% 52%, rgba(0, 0, 0, .72), rgba(0, 0, 0, 0)),
+            radial-gradient(ellipse 30% 75% at 76% 45%, rgba(255, 196, 64, .38), rgba(255, 196, 64, 0)),
+            url("/nail_portal/static/src/img/hero.png") right 18% / cover no-repeat,
+            #120c04;
+        background-blend-mode: normal, screen, normal, normal;
+        padding: 6rem 0;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, .8);
+        .btn { text-shadow: none; }
+    }
 }
 .nail-accent { color: $nail-rose; }
 .nail-card {
