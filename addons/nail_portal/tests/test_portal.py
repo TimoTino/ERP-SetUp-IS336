@@ -32,6 +32,21 @@ class TestNailPortal(HttpCase):
         self.assertEqual(services.status_code, 200)
         self.assertIn("Bảng giá", services.text)
 
+    def test_discount_on_price_list(self):
+        service = self.env["product.product"].search(
+            [("categ_id.complete_name", "=like", "Dịch vụ%"), ("list_price", ">", 0)], limit=1)
+        config = self.env["pos.config"].search([("use_pricelist", "=", True)], limit=1)
+        if not (service and config.pricelist_id):
+            self.skipTest("needs scripts/discount_config.py")
+        self.assertNotIn("-37%", self.url_open("/dich-vu").text)
+        self.env["product.pricelist.item"].create({
+            "pricelist_id": config.pricelist_id.id, "applied_on": "1_product",
+            "product_tmpl_id": service.product_tmpl_id.id,
+            "compute_price": "percentage", "percent_price": 37})
+        self.assertIn("-37%", self.url_open("/dich-vu").text)
+        self.assertAlmostEqual(
+            config.pricelist_id._get_product_price(service, 1.0), service.list_price * 0.63, 2)
+
     def test_portal_requires_login(self):
         res = self.url_open("/my/appointments")
         self.assertIn("/web/login", res.url)

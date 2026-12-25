@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_member" model="ir.ui.view">
+        <field name="name">res.partner.form.nail.member</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook" position="before">
+                <group string="Thẻ thành viên" name="nail_member">
+                    <group>
+                        <field name="nail_visit_count"/>
+                        <field name="nail_member_tier" readonly="1"/>
+                        <field name="nail_upgrade_to" invisible="not nail_upgrade_to"/>
+                    </group>
+                    <group groups="point_of_sale.group_pos_manager">
+                        <div colspan="2">
+                            <button name="action_nail_upgrade" type="object" string="Nâng hạng" class="btn-primary me-2"
+                                    invisible="not nail_upgrade_to"
+                                    confirm="Bạn đã gọi điện và khách đồng ý làm thẻ thành viên?"/>
+                            <button name="action_nail_cancel_membership" type="object" string="Huỷ thẻ"
+                                    class="btn-secondary" invisible="not nail_member_tier"
+                                    confirm="Huỷ thẻ thành viên của khách này?"/>
+                        </div>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_list_member" model="ir.ui.view">
+        <field name="name">res.partner.list.nail.member</field>
+        <field name="model">res.partner</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="nail_visit_count"/>
+                <field name="nail_member_tier"/>
+                <field name="nail_upgrade_to"/>
+                <button name="action_nail_upgrade" type="object" string="Nâng hạng" class="btn-primary"
+                        invisible="not nail_upgrade_to"
+                        confirm="Bạn đã gọi điện và khách đồng ý làm thẻ thành viên?"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_partner_search_member" model="ir.ui.view">
+        <field name="name">res.partner.search.nail.member</field>
+        <field name="model">res.partner</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="phone"/>
+                <filter name="eligible" string="Đủ điều kiện nâng hạng" domain="[('nail_upgrade_to', '!=', False)]"/>
+                <filter name="members" string="Đang là thành viên" domain="[('nail_member_tier', '!=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_nail_members" model="ir.actions.act_window">
+        <field name="name">Thẻ thành viên</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_partner_list_member')})]"/>
+        <field name="search_view_id" ref="view_partner_search_member"/>
+        <field name="domain">['|', ('nail_upgrade_to', '!=', False), ('nail_member_tier', '!=', False)]</field>
+        <field name="context">{'search_default_eligible': 1}</field>
+    </record>
+
+    <menuitem id="menu_nail_members" name="Thẻ thành viên" parent="point_of_sale.menu_point_root"
+              action="action_nail_members" groups="point_of_sale.group_pos_manager" sequence="30"/>
+</odoo>

@@ -21,7 +21,7 @@ from .forecast import ORIGIN
 _logger = logging.getLogger(__name__)
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 THRESHOLD = 0.75
 WARNING_CAP = 0.6
 CANDIDATE_DAYS = 14

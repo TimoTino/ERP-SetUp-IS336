@@ -121,9 +121,18 @@
                                                 <td class="text-end text-muted text-nowrap">
                                                     <t t-if="service.nail_duration"><t t-out="service.nail_duration"/> phút</t>
                                                 </td>
-                                                <td class="text-end text-nowrap fw-semibold"
-                                                    t-out="service.list_price"
-                                                    t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                                <td class="text-end text-nowrap fw-semibold">
+                                                    <t t-set="discount" t-value="discounts.get(service.id)"/>
+                                                    <t t-if="discount">
+                                                        <del class="text-muted fw-normal me-1" t-out="service.list_price"
+                                                             t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                                        <span class="nail-accent" t-out="discount[0]"
+                                                              t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                                        <span class="badge text-bg-danger ms-1">-<t t-out="discount[1]"/>%</span>
+                                                    </t>
+                                                    <span t-else="" t-out="service.list_price"
+                                                          t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                                </td>
                                             </tr>
                                         </tbody>
                                     </table>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="chat_box" inherit_id="website.layout" name="Salon chat box">
+        <xpath expr="//div[@id='wrapwrap']" position="after">
+            <div class="nail-chat o_not_editable">
+                <div class="nail-chat-panel d-none">
+                    <div class="nail-chat-head">
+                        <span>Hỏi tiệm (trợ lý AI)</span>
+                        <button type="button" class="nail-chat-close" aria-label="Đóng">×</button>
+                    </div>
+                    <div class="nail-chat-log" aria-live="polite">
+                        <div class="nail-chat-msg bot">Chào bạn! Bạn muốn hỏi về dịch vụ, giá hay giờ còn trống? Vui lòng không gửi thông tin cá nhân.</div>
+                    </div>
+                    <form class="nail-chat-form">
+                        <input type="text" maxlength="500" class="form-control" placeholder="Nhập câu hỏi…" aria-label="Câu hỏi"/>
+                        <button type="submit" class="btn btn-primary">Gửi</button>
+                    </form>
+                </div>
+                <button type="button" class="nail-chat-toggle btn btn-primary" aria-label="Mở khung chat">
+                    <i class="fa fa-comments"/> Chat
+                </button>
+            </div>
+        </xpath>
+    </template>
+</odoo>

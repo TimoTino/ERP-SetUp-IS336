@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="faq_walk_in" model="nail.chat.faq">
+        <field name="name">Tiệm có nhận khách vãng lai (walk-in) không?</field>
+        <field name="answer">Tiệm không nhận khách vãng lai. Vui lòng gọi điện đặt lịch trước.</field>
+    </record>
+    <record id="faq_payment" model="nail.chat.faq">
+        <field name="name">Tiệm nhận thanh toán bằng gì?</field>
+        <field name="answer">Thẻ hoặc tiền mặt.</field>
+    </record>
+    <record id="faq_booking" model="nail.chat.faq">
+        <field name="name">Làm sao đặt lịch?</field>
+        <field name="answer">Gọi điện cho tiệm. Chat trên web không nhận đặt lịch.</field>
+    </record>
+</odoo>

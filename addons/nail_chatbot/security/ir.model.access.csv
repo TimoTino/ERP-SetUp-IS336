@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_nail_chat_faq,nail.chat.faq manager,model_nail_chat_faq,point_of_sale.group_pos_manager,1,1,1,1
+access_nail_chat_log,nail.chat.log manager,model_nail_chat_log,point_of_sale.group_pos_manager,1,0,0,1

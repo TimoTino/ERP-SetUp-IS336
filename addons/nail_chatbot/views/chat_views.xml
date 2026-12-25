@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_nail_chat_faq_list" model="ir.ui.view">
+        <field name="name">nail.chat.faq.list</field>
+        <field name="model">nail.chat.faq</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="answer"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_nail_chat_log_list" model="ir.ui.view">
+        <field name="name">nail.chat.log.list</field>
+        <field name="model">nail.chat.log</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="create_date" string="Lúc"/>
+                <field name="question"/>
+                <field name="answer"/>
+                <field name="state" widget="badge" decoration-success="state == 'answered'"
+                       decoration-warning="state == 'unanswered'" decoration-danger="state == 'error'"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_nail_chat_faq" model="ir.actions.act_window">
+        <field name="name">Hỏi đáp của chatbot</field>
+        <field name="res_model">nail.chat.faq</field>
+        <field name="view_mode">list</field>
+    </record>
+    <record id="action_nail_chat_log" model="ir.actions.act_window">
+        <field name="name">Câu khách đã hỏi</field>
+        <field name="res_model">nail.chat.log</field>
+        <field name="view_mode">list</field>
+    </record>
+    <menuitem id="menu_nail_chat" name="Chatbot web" parent="point_of_sale.menu_point_root"
+              groups="point_of_sale.group_pos_manager" sequence="80"/>
+    <menuitem id="menu_nail_chat_faq" name="Hỏi đáp" parent="menu_nail_chat" action="action_nail_chat_faq" sequence="1"/>
+    <menuitem id="menu_nail_chat_log" name="Câu khách đã hỏi" parent="menu_nail_chat" action="action_nail_chat_log" sequence="2"/>
+</odoo>

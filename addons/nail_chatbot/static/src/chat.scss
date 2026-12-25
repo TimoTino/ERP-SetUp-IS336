@@ -1,0 +1,10 @@
+.nail-chat { position: fixed; right: 16px; bottom: 16px; z-index: 1040; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.nail-chat-toggle { border-radius: 2rem; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); }
+.nail-chat-panel { width: 360px; max-width: calc(100vw - 32px); height: 480px; max-height: 70vh; display: flex; flex-direction: column; background: #fff; color: #212529; border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .25); overflow: hidden; }
+.nail-chat-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--o-color-1, #7a2e4d); color: #fff; font-weight: 600; }
+.nail-chat-close { background: none; border: 0; color: inherit; font-size: 1.4rem; line-height: 1; }
+.nail-chat-log { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.nail-chat-msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.nail-chat-msg.bot { align-self: flex-start; background: #f1eef0; }
+.nail-chat-msg.user { align-self: flex-end; background: #7a2e4d; color: #fff; }
+.nail-chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #eee; }

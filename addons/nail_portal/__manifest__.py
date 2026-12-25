@@ -2,7 +2,7 @@
     "name": "Nail Salon Website & Customer Portal",
     "summary": "Public salon website (home, service price list) and a customer portal: "
                "my appointments (BP-07) and my service history (BP-08.b) (IS336 project)",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Website",
     "author": "IS336 group - UIT",
     "license": "LGPL-3",

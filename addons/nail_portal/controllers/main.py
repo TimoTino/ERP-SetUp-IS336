@@ -31,17 +31,35 @@ def _service_products():
     ], order="categ_id, list_price, name")
 
 
+def _web_discounts(products):
+    """{product id: (discounted price, percent off)} from the counter's price list.
+    The POS charges from the same price list, so the website never shows another price."""
+    config = request.env["pos.config"].sudo().search(
+        [("company_id", "=", request.env.company.id), ("use_pricelist", "=", True)], limit=1)
+    pricelist = config.pricelist_id
+    if not pricelist:
+        return {}
+    discounts = {}
+    for product in products:
+        price = pricelist._get_product_price(product, 1.0)
+        if pricelist.currency_id.compare_amounts(price, product.list_price) < 0:
+            discounts[product.id] = (price, round((1 - price / product.list_price) * 100))
+    return discounts
+
+
 class NailWebsite(http.Controller):
 
     @http.route("/dich-vu", type="http", auth="public", website=True, sitemap=True)
     def services(self, **kw):
         groups = OrderedDict()
-        for product in _service_products():
+        products = _service_products()
+        for product in products:
             group = product.categ_id.name if product.categ_id.parent_id else product.categ_id.complete_name
             groups.setdefault(group, request.env["product.product"])
             groups[group] |= product
         return request.render("nail_portal.services_page", {
             "service_groups": groups,
+            "discounts": _web_discounts(products),
             "currency": request.env.company.currency_id,
         })
 

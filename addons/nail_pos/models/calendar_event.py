@@ -70,6 +70,10 @@ class CalendarEvent(models.Model):
         qty = self.guest_count or 1
         return [[s.id, qty] for s in self.service_ids]
 
+    def _nail_line_extra_vals(self, service, price):
+        """Extra values of a check-in order line (hook: member discount)."""
+        return {}
+
     def _nail_supply_check(self):
         return self.env["pos.order"].nail_check_supplies(self._nail_order_lines())
 
@@ -122,6 +126,7 @@ class CalendarEvent(models.Model):
                 "price_unit": price,
                 "tax_ids": [(6, 0, taxes.ids)],
                 "nail_employee_id": self.staff_id.id,
+                **self._nail_line_extra_vals(service, price),
                 "price_subtotal": 0.0,
                 "price_subtotal_incl": 0.0,
             }))
