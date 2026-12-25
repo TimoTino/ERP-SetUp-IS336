@@ -3,7 +3,6 @@ from odoo.exceptions import UserError
 
 
 class NailCheckinSupplyWizard(models.TransientModel):
-    """BP-02 at check-in: supplies short (owner decides) or service without BOM (staff check the shelf)."""
     _name = "nail.checkin.supply.wizard"
     _description = "Kiểm tra vật tư khi check-in (BP-02)"
 

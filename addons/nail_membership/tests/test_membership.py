@@ -42,7 +42,7 @@ class TestNailMembership(TransactionCase):
             self.customer.action_nail_upgrade()
         self._visit(1)
         self.assertEqual(self.customer.nail_upgrade_to, "vip")
-        self.assertFalse(self.customer.nail_member_tier)  # nothing changes until the owner upgrades
+        self.assertFalse(self.customer.nail_member_tier)
         self.customer.action_nail_upgrade()
         self.assertEqual(self.customer.nail_member_tier, "vip")
         self.assertFalse(self.customer.nail_upgrade_to)

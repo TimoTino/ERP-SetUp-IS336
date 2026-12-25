@@ -1,8 +1,3 @@
-"""Statistical demand forecast for salon supplies (no external service).
-
-Two simple models are fitted on the daily consumption history; the one with the smaller error on the
-last 14 days (hold-out) is used. The system only drafts RFQs: the owner reviews and confirms them.
-"""
 import math
 from collections import defaultdict
 from datetime import timedelta
@@ -12,14 +7,13 @@ from odoo.exceptions import UserError
 
 HISTORY_DAYS = 56
 HOLDOUT_DAYS = 14
-COVER_DAYS = 14          # stock to cover after the goods arrive
+COVER_DAYS = 14
 SAFETY_DAYS = 3
-MIN_CONFIDENCE = 0.6     # below this the line is flagged and left out of automatic drafting
+MIN_CONFIDENCE = 0.6
 ORIGIN = "Dự báo vật tư"
 
 
 def weekday_mean(series, days):
-    """Average consumption per weekday; closed days are naturally zero."""
     total, count = defaultdict(float), defaultdict(int)
     for day, qty in series:
         total[day.weekday()] += qty
@@ -28,7 +22,6 @@ def weekday_mean(series, days):
 
 
 def weekday_trend(series, days):
-    """Weekday average scaled by a linear (least squares) trend of the weekly totals."""
     weeks = [sum(q for _d, q in series[i:i + 7]) for i in range(len(series) % 7, len(series), 7)]
     n = len(weeks)
     base = weekday_mean(series, days)
@@ -42,7 +35,7 @@ def weekday_trend(series, days):
     for value, day in zip(base, days):
         week = (day - start).days / 7 - 0.5
         factor = (mean + slope * (week - xm)) / mean
-        out.append(value * min(max(factor, 0.5), 1.5))  # keep the extrapolation bounded
+        out.append(value * min(max(factor, 0.5), 1.5))
     return out
 
 
@@ -50,7 +43,7 @@ MODELS = {"weekday": weekday_mean, "trend": weekday_trend}
 
 
 def cap_outliers(series):
-    """Data cleaning: a day above 3 times the median working day (test sale, data-entry error) is capped."""
+    """Ngày cao hơn 3 lần trung vị (bán thử, nhập sai) bị giới hạn lại"""
     used = sorted(q for _d, q in series if q > 0)
     if not used:
         return series
@@ -85,7 +78,6 @@ class NailSupplyForecast(models.Model):
 
     @api.model
     def _history(self, products):
-        """Daily consumption (stock moves to customers) over the last HISTORY_DAYS days that have data."""
         domain = [("state", "=", "done"), ("location_dest_id.usage", "=", "customer"),
                   ("product_id", "in", products.ids)]
         last = self.env["stock.move"].search(domain, order="date desc", limit=1)
@@ -104,20 +96,18 @@ class NailSupplyForecast(models.Model):
 
     @api.model
     def _evaluate(self, series):
-        """Pick the model with the smallest hold-out error. Returns (method, relative error)."""
         train, test = series[:-HOLDOUT_DAYS], series[-HOLDOUT_DAYS:]
         actual = sum(q for _d, q in test)
         scores = {}
         for name, model in MODELS.items():
             predicted = model(train, [d for d, _q in test])
-            # weekly totals: what matters for purchasing is the quantity per period, not the exact day
+            # so theo tổng tuần vì mua hàng cần số lượng theo kỳ
             error = sum(abs(sum(predicted[i:i + 7]) - sum(q for _d, q in test[i:i + 7]))
                         for i in range(0, HOLDOUT_DAYS, 7))
             scores[name] = error / actual if actual else 1.0
         best = min(scores, key=scores.get)
         return best, scores[best]
 
-    @api.model
     def action_recompute(self):
         products = self.env["stock.warehouse.orderpoint"].search([]).product_id
         to_day, history = self._history(products)
@@ -171,7 +161,6 @@ class NailSupplyForecast(models.Model):
         return self.env["ir.actions.actions"]._for_xml_id("nail_assistant.action_forecast")
 
     def action_create_rfq(self):
-        """Draft one RFQ per vendor for the selected lines. Never confirms anything."""
         lines = self.filtered(lambda f: f.state != "ok" and f.vendor_id and f.suggested_qty > 0
                               and not f.purchase_id)
         open_products = self.env["purchase.order.line"].search([

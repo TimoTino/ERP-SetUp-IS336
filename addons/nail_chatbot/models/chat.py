@@ -23,6 +23,10 @@ NOTICE = 30
 DEFAULT_MINUTES = 60 
 HISTORY = 6
 DAILY_LIMIT = 300  
+WEEKDAY_WORDS = [r"thu (?:hai|2)|t2|monday", r"thu (?:ba|3)|t3|tuesday", r"thu (?:tu|4)|t4|wednesday",
+                 r"thu (?:nam|5)|t5|thursday", r"thu (?:sau|6)|t6|friday", r"thu (?:bay|7)|t7|saturday",
+                 r"chu nhat|cn|sunday"]
+ASKS_TIME = r"con cho|con gio|trong|duoc khong|duoc ko|dat lich|thi sao|co mo|mo cua|\b\d{1,2} ?(?:h|gio)\b|\d:\d\d"
 DAYS = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"]
 
 PROMPT = """Bạn là trợ lý trên website của một tiệm nail. Chỉ được trả lời bằng thông tin trong DỮ LIỆU bên dưới.
@@ -90,6 +94,18 @@ class NailChatbot(models.AbstractModel):
         return found
 
     @api.model
+    def _wanted_day(self, text, today):
+        text = plain(text)
+        for weekday, words in enumerate(WEEKDAY_WORDS):
+            if re.search(r"\b(?:%s)\b" % words, text):
+                offset = (weekday - today.weekday()) % 7
+                return SLOT_DAYS if offset == 0 and "tuan sau" in text else offset
+        for offset, words in ((2, "ngay mot|ngay kia"), (1, "mai|tomorrow"), (0, "hom nay|toi nay|chieu nay|today")):
+            if re.search(r"\b(?:%s)\b" % words, text):
+                return offset
+        return None
+
+    @api.model
     def _free_starts(self, minutes, now=None):
         company = self.env.company.sudo()
         calendar = company.resource_calendar_id
@@ -115,7 +131,7 @@ class NailChatbot(models.AbstractModel):
             day = now.date() + timedelta(days=offset)
             opening = calendar.attendance_ids.filtered(
                 lambda a: int(a.dayofweek) == day.weekday() and a.day_period != "lunch" and not a.display_type)
-            free[day] = [] if opening else None  # None = closed
+            free[day] = [] if opening else None  # None là đóng cửa
             if not opening:
                 continue
             midnight = datetime.combine(day, time())
@@ -135,23 +151,75 @@ class NailChatbot(models.AbstractModel):
         return free
 
     @api.model
-    def _slot_text(self, wanted, now=None):
+    def _ranges(self, starts):
+        ranges = []
+        for start in starts:
+            if ranges and start - ranges[-1][1] == timedelta(minutes=STEP):
+                ranges[-1][1] = start
+            else:
+                ranges.append([start, start])
+        return ", ".join(a.strftime("%H:%M") if a == b else "từ %s đến %s" % (
+            a.strftime("%H:%M"), b.strftime("%H:%M")) for a, b in ranges)
+
+    @api.model
+    def _slot_answer(self, question, wanted, asked, now):
+        """Trả lời về một ngày cụ thể bằng code vì AI hay nhầm thứ"""
+        phone = self.env.company.sudo().phone or ""
+        call = "Chat chưa giữ chỗ, bạn gọi %s để chốt nhé." % phone
+        minutes = sum(p.nail_duration for p in wanted) or DEFAULT_MINUTES
+        free = list(self._free_starts(minutes, now).items())
+        if asked >= len(free):
+            return "Chat chỉ xem được %d ngày tới, bạn gọi %s để hỏi ngày xa hơn nhé." % (SLOT_DAYS, phone)
+        day, starts = free[asked]
+        half = plain(question)
+        if starts and not re.search(r"\d ?(?:h|gio)\b|\d:\d\d", half):
+            if re.search(r"\bchieu\b|\btoi (?:nay|mai)\b|\bbuoi toi\b", half):
+                starts = [x for x in starts if x.hour >= 12]
+            elif re.search(r"\bsang (?:nay|mai)\b|\bmai sang\b|\bbuoi sang\b", half):
+                starts = [x for x in starts if x.hour < 12]
+        name = "%s %s" % (DAYS[day.weekday()], day.strftime("%d/%m"))
+        what = "%s, %d phút" % (", ".join(p.name for p in wanted) or "dịch vụ", minutes)
+        if not starts:
+            text = "%s %s." % (name, "tiệm nghỉ" if starts is None else "đã kín giờ (%s)" % what)
+            later = next(((d, x) for d, x in free[asked + 1:] if x), None)
+            if later:
+                text += " Ngày gần nhất còn giờ là %s %s: %s." % (
+                    DAYS[later[0].weekday()], later[0].strftime("%d/%m"), self._ranges(later[1]))
+            return "%s %s" % (text, call)
+        hour = re.search(r"\b(\d{1,2})(?: ?(?:h|gio)|:)(\d\d)?", plain(question))
+        if hour:
+            h, m = int(hour.group(1)), int(hour.group(2) or 0)
+            if h < 12 and re.search(r"\b(?:chieu|toi)\b", plain(question).replace("toi muon", "")):
+                h += 12
+            when = "%02d:%02d" % (h, m)
+            if any(x.strftime("%H:%M") == when for x in starts):
+                return "%s lúc %s còn nhận được (%s). %s" % (name, when, what, call)
+            return "%s lúc %s không nhận được (%s). Giờ bắt đầu còn trống: %s. %s" % (
+                name, when, what, self._ranges(starts), call)
+        return "%s còn giờ trống (%s). Giờ bắt đầu được: %s. %s" % (name, what, self._ranges(starts), call)
+
+    @api.model
+    def _slot_text(self, wanted, now=None, asked=None):
         tz = self.env["calendar.event"].sudo()._nail_tz()
         now = now or datetime.now(tz)
         minutes = sum(p.nail_duration for p in wanted) or DEFAULT_MINUTES
         what = ", ".join(p.name for p in wanted) or "một dịch vụ (khách chưa nói dịch vụ nào)"
         lines = ["Bây giờ: %s %s" % (DAYS[now.weekday()], now.strftime("%d/%m/%Y %H:%M")),
                  "LỊCH TRỐNG cho 1 khách làm %s, %d phút. Các giờ dưới đây là giờ BẮT ĐẦU được:" % (what, minutes)]
-        for offset, (day, starts) in enumerate(self._free_starts(minutes, now).items()):
+        free = list(enumerate(self._free_starts(minutes, now).items()))
+        if asked is not None:
+            if asked >= len(free):
+                return "\n".join(lines + ["Ngày khách hỏi nằm ngoài %d ngày tới: chat chưa xem được." % SLOT_DAYS])
+            picked = [free[asked]]
+            if not picked[0][1][1]:
+                picked += [item for item in free[asked + 1:] if item[1][1]][:1]
+            day = picked[0][1][0]
+            lines.append("Khách đang hỏi %s %s. Trả lời về đúng ngày này trước; dòng sau (nếu có) chỉ là gợi ý ngày khác."
+                         % (DAYS[day.weekday()], day.strftime("%d/%m")))
+            free = picked
+        for offset, (day, starts) in free:
             label = {0: " (hôm nay)", 1: " (ngày mai)"}.get(offset, "")
-            ranges = []
-            for start in starts or []:
-                if ranges and start - ranges[-1][1] == timedelta(minutes=STEP):
-                    ranges[-1][1] = start
-                else:
-                    ranges.append([start, start])
-            text = ", ".join(a.strftime("%H:%M") if a == b else "từ %s đến %s" % (
-                a.strftime("%H:%M"), b.strftime("%H:%M")) for a, b in ranges)
+            text = self._ranges(starts or [])
             lines.append("- %s %s%s: %s" % (DAYS[day.weekday()], day.strftime("%d/%m"), label,
                                             "tiệm nghỉ" if starts is None else text or "đã kín"))
         return "\n".join(lines)
@@ -199,18 +267,29 @@ class NailChatbot(models.AbstractModel):
         Log = self.env["nail.chat.log"].sudo()
         key = os.environ.get("GROQ_API_KEY")
         today = fields.Datetime.now().replace(hour=0, minute=0, second=0)
-        if not key or Log.search_count([("create_date", ">=", today)]) >= DAILY_LIMIT:
-            return self._fallback()
         past = [{"role": item["role"], "content": scrub(str(item.get("content", ""))[:MAX_QUESTION])}
                 for item in (history if isinstance(history, list) else [])[-HISTORY:]
                 if isinstance(item, dict) and item.get("role") in ("user", "assistant")]
-        # The service may have been named earlier ("còn chiều mai thì sao?"): look back at the visitor's lines.
+        # dịch vụ có thể đã được nhắc ở câu trước
         wanted = []
         for text in [question] + [m["content"] for m in reversed(past) if m["role"] == "user"]:
             wanted = self._wanted_services(text, services)
             if wanted:
                 break
-        system = "%s%s\n\n%s" % (PROMPT, self._salon_data(services, discounts), self._slot_text(wanted))
+        now = datetime.now(self.env["calendar.event"].sudo()._nail_tz())
+        asked = None
+        for text in [question] + [m["content"] for m in reversed(past) if m["role"] == "user"]:
+            asked = self._wanted_day(text, now.date())
+            if asked is not None:
+                break
+        if asked is not None and re.search(ASKS_TIME, plain(question)):
+            answer = self._slot_answer(question, wanted, asked, now)
+            Log.create({"question": question, "answer": answer, "state": "answered"})
+            return answer
+        if not key or Log.search_count([("create_date", ">=", today)]) >= DAILY_LIMIT:
+            return self._fallback()
+        system = "%s%s\n\n%s" % (PROMPT, self._salon_data(services, discounts),
+                                  self._slot_text(wanted, now, asked))
         messages = [{"role": "system", "content": system}] + past + [{"role": "user", "content": question}]
         try:
             response = requests.post(URL, timeout=20, headers={"Authorization": "Bearer %s" % key}, json={

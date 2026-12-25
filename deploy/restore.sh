@@ -1,5 +1,5 @@
 #!/bin/sh
-# Usage: ./restore.sh is336_xxx.dump is336_xxx.filestore.tar.gz   (run on the VPS, in this folder)
+# Chạy trên máy chủ: ./restore.sh <file.dump> <file.filestore.tar.gz>
 set -eu
 docker compose up -d db
 sleep 10

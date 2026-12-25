@@ -4,7 +4,7 @@ import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { PosStore } from "@point_of_sale/app/services/pos_store";
 import { ask } from "@point_of_sale/app/utils/make_awaitable_dialog";
 
-// Same format as pos.order.nail_lines_signature() on the server
+// Cùng định dạng với nail_lines_signature() phía server
 function linesSignature(lines) {
     const qty = {};
     for (const [productId, q] of lines) {
@@ -17,8 +17,6 @@ function linesSignature(lines) {
         .join(";");
 }
 
-// BP-02: the first check runs at appointment check-in. The POS checks again when the cashier
-// presses Payment (before any money is taken) if the services changed since check-in.
 patch(PosStore.prototype, {
     async pay() {
         const order = this.getOrder();
@@ -32,20 +30,19 @@ patch(PosStore.prototype, {
         const allLines = order.getOrderlines();
         const lines = allLines.filter((line) => line.qty > 0).map((line) => [line.product_id.id, line.qty]);
         if (!lines.length || lines.length !== allLines.length) {
-            return true; // empty order or refund: nothing to check
+            return true;
         }
         const signature = linesSignature(lines);
         if (order.nail_checked_sig === signature) {
-            return true; // unchanged since the check at check-in (owner / staff already decided there)
+            return true;
         }
         let result;
         try {
             result = await this.data.call("pos.order", "nail_check_supplies", [lines]);
         } catch {
-            return true; // offline: the sale is not blocked, the owner checks stock later (BP-09)
+            return true;  // mất mạng thì không chặn bán, chủ tiệm kiểm kho sau
         }
 
-        // Service without BOM: staff check the supplies on the shelf and decide
         if (result.no_bom.length) {
             const confirmed = await ask(this.dialog, {
                 title: _t("Dịch vụ chưa có BOM (BP-02)"),
@@ -63,7 +60,6 @@ patch(PosStore.prototype, {
             order.nail_nobom_confirmed = true;
         }
 
-        // No negative stock. Only the owner (POS manager) can override.
         if (result.shortages.length) {
             const detail = result.shortages
                 .map((s) => `• ${s.name}: cần ${s.need} ${s.uom}, còn ${s.available} ${s.uom}`)

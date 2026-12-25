@@ -7,7 +7,6 @@ class NailAutomation(models.AbstractModel):
 
     @api.model
     def _todo(self, record, summary, note):
-        """One open To-Do per record and summary."""
         owner = self.env.ref("base.user_admin")
         if self.env["mail.activity"].search_count([
                 ("res_model", "=", record._name), ("res_id", "=", record.id), ("summary", "=", summary)]):

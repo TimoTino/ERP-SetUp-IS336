@@ -17,7 +17,7 @@ def answer(text, answered=True):
 
 @tagged("post_install", "-at_install")
 class TestNailChat(HttpCase):
-    """The AI service is faked: these tests check what is sent to it and what is done with the reply."""
+    """Dịch vụ AI được giả lập"""
 
     def ask(self, message, history=None):
         response = self.url_open("/nail-chat", headers={"Content-Type": "application/json"}, data=json.dumps(
@@ -37,8 +37,9 @@ class TestNailChat(HttpCase):
         customer = self.env["res.partner"].create({"name": "Khách Kín Lịch", "phone": "+1 405-555-0997"})
         utc = tz.localize(monday.replace(hour=9)).utctimetuple()
         start = datetime(*utc[:6])
-        # two technicians work the morning: two bookings at 9:00 fill it
-        for tech in self.env["calendar.event"]._nail_technicians()[:2]:
+        # mọi thợ đang trong ca đều có lịch 9:00 thì giờ đó kín
+        for tech in self.env["calendar.event"]._nail_technicians().filtered(
+                lambda t: not self.env["calendar.event"]._nail_staff_problem(t, start, start + timedelta(hours=1))):
             self.env["calendar.event"].create({
                 "name": "Bận", "is_salon_appointment": True, "customer_id": customer.id, "staff_id": tech.id,
                 "start": start, "stop": start + timedelta(hours=1)})
@@ -62,7 +63,7 @@ class TestNailChat(HttpCase):
 
     def test_free_time_question_is_answered_by_code(self):
         bot = self.env["nail.chatbot"]
-        now = self.env["calendar.event"]._nail_tz().localize(datetime(2031, 3, 3, 8))  # a Monday
+        now = self.env["calendar.event"]._nail_tz().localize(datetime(2031, 3, 3, 8))  # thứ Hai
         self.assertIn("Thứ Ba 04/03 tiệm nghỉ", bot._slot_answer("thu ba 10h duoc khong", [], 1, now))
         self.assertIn("lúc 15:00 còn nhận được", bot._slot_answer("thứ năm 3h chiều được không", [], 3, now))
         self.assertIn("lúc 20:00 không nhận được", bot._slot_answer("thu nam 20h duoc khong", [], 3, now))

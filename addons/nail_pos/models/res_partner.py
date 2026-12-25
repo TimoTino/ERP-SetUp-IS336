@@ -16,7 +16,6 @@ class ResPartner(models.Model):
         for partner in self:
             partner.nail_service_count = counts.get(partner.id, 0)
 
-    # BP-08.b: service history of the customer, with the technician of each service
     def action_nail_service_history(self):
         self.ensure_one()
         action = self.env["ir.actions.act_window"]._for_xml_id("nail_pos.action_nail_service_history")

@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - db-data:/var/lib/postgresql/data
-    # PostgreSQL for BI tools (Power BI / Metabase) on this machine only – not reachable from the LAN
+    # PostgreSQL cho công cụ BI, chỉ mở trên máy này
     ports:
       - "127.0.0.1:5433:5432"
     healthcheck:
@@ -31,7 +31,7 @@ services:
       HOST: db
       USER: ${DB_USER}
       PASSWORD: ${DB_PASSWORD}
-      # Optional: "Hỏi AI" on the supply forecast. Put the key in .env (never commit or share that file)
+      # Khóa AI đặt trong .env, không commit hay chia sẻ file đó
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-}
     volumes:

@@ -27,7 +27,7 @@
                     <group>
                         <group string="Khách">
                             <field name="customer_id" required="1"
-                                   context="{'default_customer_rank': 1}"
+                                   context="{'default_customer_rank': 1}" options="{'no_quick_create': True}"
                                    placeholder="Tìm theo tên hoặc số điện thoại"/>
                             <field name="customer_phone" required="1" placeholder="Bắt buộc, dùng để nhắn tin nhắc lịch"/>
                             <field name="guest_count"/>

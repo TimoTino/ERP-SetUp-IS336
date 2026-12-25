@@ -17,7 +17,6 @@ function needsTechnician(pos, line) {
     return !(tip && line.product_id.id === tip.id) && line.qty > 0;
 }
 
-// BP-01 step 4: pick the technician of the selected service line
 patch(ControlButtons.prototype, {
     get nailSelectedLine() {
         return this.currentOrder?.getSelectedOrderline();
@@ -49,8 +48,7 @@ patch(ControlButtons.prototype, {
     },
 });
 
-// BP-01-E01: every service line needs a technician. Checked when the cashier presses Payment,
-// before any money is taken (runs before the supply check of nail_salon_checks).
+// Kiểm tra thợ trước khi thu tiền, chạy trước bước kiểm tra vật tư của nail_salon_checks
 patch(PosStore.prototype, {
     async pay() {
         const order = this.getOrder();

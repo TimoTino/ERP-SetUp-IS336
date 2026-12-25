@@ -71,8 +71,6 @@
         </field>
     </record>
 
-    <!-- Service lines: detail of a period and analysis by technician / service / day.
-         The technician can be corrected here (BP-05-E01), then "Tính" again on the period. -->
     <record id="view_commission_detail_list" model="ir.ui.view">
         <field name="name">pos.order.line.commission.list</field>
         <field name="model">pos.order.line</field>

@@ -15,7 +15,6 @@ class CalendarEvent(models.Model):
 
     is_salon_appointment = fields.Boolean("Lịch hẹn tiệm", index=True)
     customer_id = fields.Many2one("res.partner", "Khách hàng", index=True)
-    # Editable so the phone can be typed right on the appointment (it is saved on the customer)
     customer_phone = fields.Char(related="customer_id.phone", string="SĐT khách", readonly=False)
     service_ids = fields.Many2many(
         "product.product", "calendar_event_nail_service_rel", "event_id", "product_id",
@@ -34,7 +33,7 @@ class CalendarEvent(models.Model):
     def default_get(self, fields_list):
         res = super().default_get(fields_list)
         if self.env.context.get("default_is_salon_appointment") and "alarm_ids" in fields_list:
-            reminder = self.env.ref("nail_appointment.alarm_sms_3h", raise_if_not_found=False)  # SMS 3h before
+            reminder = self.env.ref("nail_appointment.alarm_sms_3h", raise_if_not_found=False)
             if reminder:
                 res["alarm_ids"] = [(6, 0, reminder.ids)]
         return res
@@ -52,7 +51,7 @@ class CalendarEvent(models.Model):
         return res
 
     def _nail_sync_customer_attendee(self):
-        """The customer must be an attendee: reminders (SMS) are sent to attendees."""
+        """Khách phải là người tham dự thì mới nhận được SMS nhắc lịch"""
         for event in self.filtered(lambda e: e.is_salon_appointment and e.customer_id
                                    and e.customer_id not in e.partner_ids):
             event.partner_ids = [(4, event.customer_id.id)]
@@ -85,7 +84,6 @@ class CalendarEvent(models.Model):
 
     @api.model
     def _nail_worked_seconds(self, employee, start, stop, compute_leaves=True):
-        """Seconds of [start, stop] (naive UTC) inside the employee's own shift, minus approved time off."""
         calendar = employee.resource_calendar_id or self.env.company.resource_calendar_id
         if not calendar or not employee.resource_id:
             return 0
@@ -97,7 +95,7 @@ class CalendarEvent(models.Model):
 
     @api.model
     def _nail_staff_problem(self, employee, start, stop):
-        """None when the technician works the whole slot, else 'leave' or 'shift'."""
+        """None nếu thợ làm trọn khung giờ, ngược lại là leave hoặc shift"""
         needed = (stop - start).total_seconds() - 60
         if self._nail_worked_seconds(employee, start, stop) >= needed:
             return None
@@ -166,7 +164,6 @@ class CalendarEvent(models.Model):
                         "Vui lòng chọn thợ khác hoặc đổi giờ.", staff=event.staff_id.name, other=clash.name,
                         start=self._nail_local(clash.start, tz).strftime("%H:%M"),
                         stop=self._nail_local(clash.stop, tz).strftime("%H:%M")))
-            # Capacity = technicians whose shift covers the slot and who are not on time off
             on_duty = self._nail_technicians().filtered(
                 lambda t: not self._nail_staff_problem(t, event.start, event.stop))
             capacity = len(on_duty)
@@ -176,7 +173,6 @@ class CalendarEvent(models.Model):
                     "BP-07-E01: Khung giờ %(slot)s đã kín (%(booked)s khách, %(capacity)s thợ đang trong ca). "
                     "Vui lòng chọn giờ khác.", slot=slot, booked=booked, capacity=capacity))
 
-    # Steps 15-17 / E04-E05
     def action_salon_checkin(self):
         self.write({"salon_state": "checked_in", "checkin_time": fields.Datetime.now()})
 

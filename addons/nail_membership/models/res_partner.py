@@ -5,7 +5,6 @@ from odoo.exceptions import AccessError, UserError
 
 PAID_STATES = ("paid", "done", "invoiced")
 TIERS = [("vip", "VIP"), ("vip_plus", "VIP+")]
-# Visits (days with a paid sale) needed for each tier, and the discount on every service
 VISITS = {"vip": 10, "vip_plus": 20}
 DISCOUNT = {"vip": 5.0, "vip_plus": 10.0}
 
@@ -69,8 +68,7 @@ class ResPartner(models.Model):
         self.write({"nail_member_tier": False})
 
     def _nail_member_discount(self, list_price, price):
-        """Line discount (%) so the member pays list price minus the tier discount.
-        Not added to a promotion: when the price list is already cheaper, nothing is added."""
+        """Ưu đãi thành viên không cộng dồn với khuyến mãi"""
         self.ensure_one()
         rate = DISCOUNT.get(self.nail_member_tier)
         if not rate or price <= 0:

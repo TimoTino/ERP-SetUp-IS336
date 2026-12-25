@@ -57,7 +57,6 @@ class NailCommissionPeriod(models.Model):
                 raise ValidationError(_("'Từ ngày' phải trước hoặc bằng 'Đến ngày'."))
 
     def _day_range_domain(self, date_from, date_to):
-        """Local calendar days -> UTC bounds of the sale date."""
         tz = pytz.timezone(self.env.user.tz or "UTC")
 
         def utc(day):
@@ -67,7 +66,7 @@ class NailCommissionPeriod(models.Model):
                 ("nail_commission_date", "<", utc(date_to + timedelta(days=1)))]
 
     def _sale_domain(self):
-        """Paid service lines of this period, plus lines a closed period missed (sold after it was approved)."""
+        """Gồm cả dòng bị sót của kỳ đã đóng (bán sau khi duyệt)"""
         self.ensure_one()
         ranges = [self._day_range_domain(self.date_from, self.date_to)]
         for closed in self.search([("state", "in", ("approved", "paid")), ("id", "!=", self.id),
@@ -84,7 +83,6 @@ class NailCommissionPeriod(models.Model):
                 raise UserError(_("Chỉ tính lại được kỳ ở trạng thái Nháp."))
             lines = self.env["pos.order.line"].sudo().search(period._sale_domain())
             (period.detail_ids.sudo() - lines).write({"nail_commission_line_id": False})
-            # BP-05-E02: a rate entered after the sale is applied on recompute
             lines.filtered(lambda l: not l.nail_commission_rate)._nail_record_commission()
             by_employee = {summary.employee_id.id: summary for summary in period.line_ids}
             for employee in lines.nail_employee_id:

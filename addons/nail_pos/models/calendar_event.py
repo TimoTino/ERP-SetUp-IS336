@@ -12,8 +12,7 @@ class CalendarEvent(models.Model):
         for event in self:
             event.nail_pos_order_count = len(event.nail_pos_order_ids)
 
-    # BP-07 check-in -> BP-02 supply check -> draft POS order for BP-01.
-    # The check-in itself is always recorded (the customer is here); only the POS order waits.
+    # Check-in luôn được ghi nhận, chỉ đơn POS phải chờ
     def action_salon_checkin(self):
         res = super().action_salon_checkin()
         events = self.filtered("is_salon_appointment")
@@ -29,7 +28,6 @@ class CalendarEvent(models.Model):
         return self._nail_start_pos_order(raise_if_no_session=True)
 
     def _nail_start_pos_order(self, raise_if_no_session=False):
-        """Check BOM supplies; open the confirmation wizard when something is short or has no BOM."""
         self.ensure_one()
         blocker = self._nail_pos_blocker(raise_if_no_session)
         if blocker:
@@ -71,14 +69,12 @@ class CalendarEvent(models.Model):
         return [[s.id, qty] for s in self.service_ids]
 
     def _nail_line_extra_vals(self, service, price):
-        """Extra values of a check-in order line (hook: member discount)."""
         return {}
 
     def _nail_supply_check(self):
         return self.env["pos.order"].nail_check_supplies(self._nail_order_lines())
 
     def _nail_pos_blocker(self, raise_if_no_session=False):
-        """Reason why no POS order can be prepared now, or False."""
         if self.nail_pos_order_ids.filtered(lambda o: o.state == "draft"):
             return _("Lịch hẹn đã có đơn POS nháp.")
         if not self.env["pos.session"].search_count([("state", "=", "opened")], limit=1):
@@ -99,11 +95,7 @@ class CalendarEvent(models.Model):
         return action
 
     def _nail_prepare_pos_order(self, stock_override=False, nobom_confirmed=False, check=False):
-        """Create a draft POS order (customer, services, technician) in the open POS session.
-
-        stock_override / nobom_confirmed: decisions taken in the check-in wizard (BP-02).
-        check=True (several check-ins at once): skip the order when supplies are short or a service has no BOM.
-        """
+        """check=True (check-in nhiều lịch): bỏ qua đơn nếu thiếu vật tư hoặc dịch vụ chưa có BOM"""
         self.ensure_one()
         blocker = self._nail_pos_blocker()
         if blocker:
@@ -146,7 +138,6 @@ class CalendarEvent(models.Model):
         for line in order.lines:
             line._onchange_amount_line_all()
         order._compute_prices()
-        # Tell open POS screens to fetch the new draft order
         config.notify_synchronisation(session.id, 0, {"pos.order": order.ids, "pos.order.line": order.lines.ids})
         messages = [_("Đã tạo đơn POS nháp %(name)s cho %(customer)s trong phiên %(session)s.",
                       name=order.pos_reference or order.name, customer=self.customer_id.name, session=session.name)]

@@ -1,5 +1,4 @@
 <odoo noupdate="1">
-    <!-- Automation rule: warn the owner as soon as a consumption pushes a supply under its minimum -->
     <record id="rule_low_stock" model="base.automation">
         <field name="name">Cảnh báo vật tư dưới mức tối thiểu</field>
         <field name="model_id" ref="stock.model_stock_move"/>

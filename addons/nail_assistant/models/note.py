@@ -4,7 +4,6 @@ from odoo import api, fields, models
 
 
 class NailSupplyNote(models.Model):
-    """What the owner knows and the history does not: a holiday week, a vendor out of stock..."""
     _name = "nail.supply.note"
     _description = "Owner note for the AI"
     _order = "id desc"

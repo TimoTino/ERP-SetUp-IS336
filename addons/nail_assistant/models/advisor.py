@@ -1,9 +1,6 @@
-"""AI layer on top of the statistical forecast (same flow as the Seminar 14 demo).
-
-The code computes the suggestion (the baseline); the LLM explains it and may change it only because of a note
-written by the owner. Every change is held for a human.
-The answer is checked in code and the system never confirms a purchase order. Only supply data is sent out: no customer,
-phone, revenue or commission data. The API key comes from the GROQ_API_KEY environment variable. Owner notes are sent with long digit runs removed.
+"""Lớp AI nằm trên dự báo thống kê
+AI chỉ được đổi đề xuất khi dẫn ghi chú của chủ tiệm, hệ thống không tự xác nhận đơn mua
+Chỉ gửi dữ liệu vật tư ra ngoài, không gửi dữ liệu khách hàng hay doanh thu
 """
 import json
 import logging
@@ -25,7 +22,7 @@ DEFAULT_MODEL = "openai/gpt-oss-120b"
 THRESHOLD = 0.75
 WARNING_CAP = 0.6
 CANDIDATE_DAYS = 14
-NOTE_CANDIDATE_DAYS = 21  # a note may bring demand forward
+NOTE_CANDIDATE_DAYS = 21
 
 PROMPT = """Bạn là trợ lý mua hàng của một tiệm nail, chạy trong hệ thống ERP Odoo. Với mỗi vật tư, hệ thống đã
 tính sẵn đề xuất trong de_xuat_cua_code (can_dat, so_luong, nha_cung_cap_id). Không tự tính lại, không bịa số.
@@ -66,7 +63,6 @@ class NailSupplyForecast(models.Model):
 
     @api.model
     def _data_warnings(self):
-        """Services sold in the last 7 days of data but without a kit BOM: consumption is understated."""
         Line = self.env["pos.order.line"]
         last = Line.search([("order_id.state", "in", ["paid", "done"])], order="nail_commission_date desc", limit=1)
         if not last:
@@ -122,7 +118,7 @@ class NailSupplyForecast(models.Model):
         return self.base_state != "ok" and self.base_qty > 0
 
     def _apply_answer(self, content, warnings, notes=()):
-        """Check the LLM answer in code. Anything doubtful or changed by a note is held back for a human."""
+        """Kiểm tra câu trả lời của AI, chỗ nào đáng ngờ thì giữ lại cho người duyệt"""
         try:
             answers = {a["vat_tu_id"]: a for a in json.loads(content)["de_xuat"]}
         except (ValueError, KeyError, TypeError) as error:
@@ -191,7 +187,6 @@ class NailSupplyForecast(models.Model):
                 self.product_id.product_tmpl_id, "Cần kiểm tra kỹ: đề xuất đặt hàng",
                 " ".join([values["reason"], values["note_effect"] or ""] + warnings))
 
-    @api.model
     def action_recompute(self):
         action = super().action_recompute()
         for line in self.search([]):
@@ -199,7 +194,6 @@ class NailSupplyForecast(models.Model):
                         "base_vendor_id": line.vendor_id.id})
         return action
 
-    @api.model
     def action_ask_ai(self):
         self.action_recompute()
         notes = self.env["nail.supply.note"]._current()
@@ -224,7 +218,6 @@ class NailSupplyForecast(models.Model):
                 counts["unchanged"] += 1
         return counts
 
-    @api.model
     def action_override_report(self):
         c = self._override_counts()
         done = c["unchanged"] + c["edited"] + c["rejected"]

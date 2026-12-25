@@ -12,12 +12,10 @@ def is_service(product):
 class PosOrder(models.Model):
     _inherit = "pos.order"
 
-    # Set by the POS when the owner sells although supplies are short / staff confirm a service without BOM
     nail_stock_override = fields.Boolean("Bán khi thiếu vật tư (chủ tiệm xác nhận)", copy=False)
     nail_nobom_confirmed = fields.Boolean("Nhân viên xác nhận dịch vụ chưa có BOM", copy=False)
     nail_override_by = fields.Char("Người xác nhận bán khi thiếu vật tư", copy=False)
-    # Services and quantities at the time of the last supply check ("product_id:qty;..."),
-    # so the POS does not ask again when the order is unchanged since check-in
+    # Dịch vụ và số lượng ở lần kiểm vật tư gần nhất, để POS không hỏi lại khi đơn không đổi
     nail_checked_sig = fields.Char("Dịch vụ đã kiểm tra vật tư", copy=False)
 
     @api.model
@@ -34,14 +32,9 @@ class PosOrder(models.Model):
         self._nail_warn_missing_bom()
         return res
 
-    # ------------------------------------------------------------------
-    # BP-02: supply check used at appointment check-in (nail_pos) and by the POS
-    # when the cashier presses Payment (before any money is taken)
-    # ------------------------------------------------------------------
     @api.model
     def nail_check_supplies(self, lines):
-        """lines: [[product_id, qty], ...] -> {'shortages': [...], 'no_bom': [names]}"""
-        self = self.sudo()  # read-only check; POS cashiers have no access to BOMs
+        self = self.sudo()  # chỉ đọc, thu ngân POS không có quyền xem BOM
         qty_by_product = defaultdict(float)
         for product_id, qty in lines or []:
             if qty and qty > 0:
@@ -90,7 +83,6 @@ class PosOrder(models.Model):
                 "BP-02: Đơn được bán khi vật tư theo BOM không đủ, %(who)s (chủ tiệm) đã xác nhận. "
                 "Tồn kho có thể âm, cần kiểm kê lại (BP-09).", who=who))
 
-    # BP-02 exception: the sale goes through after staff confirmation; the owner is told to fix the BOM
     def _nail_warn_missing_bom(self):
         todo = self.env.ref("mail.mail_activity_data_todo", raise_if_not_found=False)
         owner = self.env.ref("base.user_admin", raise_if_not_found=False) or self.env.user

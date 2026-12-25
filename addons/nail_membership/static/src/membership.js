@@ -2,11 +2,10 @@ import { patch } from "@web/core/utils/patch";
 import { PosStore } from "@point_of_sale/app/services/pos_store";
 import { PosOrder } from "@point_of_sale/app/models/pos_order";
 
-// Same rates as res_partner.py
+// Mức giảm phải giống res_partner.py
 const DISCOUNT = { vip: 5, vip_plus: 10 };
 
-// Give every service line the customer's member discount (not added to a cheaper promotion).
-// A bigger discount typed by hand is kept.
+// Giữ mức giảm cao hơn nếu đã nhập tay
 function applyMemberDiscount(order) {
     if (!order || order.finalized) {
         return;

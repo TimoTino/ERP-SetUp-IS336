@@ -12,7 +12,7 @@ from ..models.forecast import HISTORY_DAYS, cap_outliers, weekday_mean
 @tagged("post_install", "-at_install")
 class TestAssistant(TransactionCase):
     def test_weekday_mean_keeps_closed_days_at_zero(self):
-        start = date(2026, 1, 5)  # Monday
+        start = date(2026, 1, 5)
         series = [(start + timedelta(days=i), 0.0 if i % 7 == 6 else 2.0) for i in range(HISTORY_DAYS)]
         out = weekday_mean(series, [start + timedelta(days=HISTORY_DAYS + i) for i in range(7)])
         self.assertEqual(out, [2.0] * 6 + [0.0])

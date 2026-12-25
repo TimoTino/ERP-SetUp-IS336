@@ -5,8 +5,6 @@ from odoo.tests import HttpCase, new_test_user, tagged
 
 @tagged("post_install", "-at_install")
 class TestNailPortal(HttpCase):
-    """Public website pages render, and a portal customer sees only their own appointments.
-    Runs inside the test transaction: nothing (users, partners, events) is kept."""
 
     @classmethod
     def setUpClass(cls):
@@ -16,7 +14,7 @@ class TestNailPortal(HttpCase):
         cls.portal_user.partner_id.phone = "+1 405-555-0999"
         other = cls.env["res.partner"].create({"name": "Khách Khác Test", "phone": "+1 405-555-0998"})
         Event = cls.env["calendar.event"]
-        # 'cancelled' skips the opening-hours / capacity checks, which are tested in nail_appointment
+        # dùng 'cancelled' để bỏ qua kiểm tra giờ mở cửa và sức chứa
         cls.mine = Event.create({
             "name": "Mine", "is_salon_appointment": True, "customer_id": cls.portal_user.partner_id.id,
             "start": datetime(2030, 1, 7, 3), "stop": datetime(2030, 1, 7, 4), "salon_state": "cancelled"})

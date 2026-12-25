@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_consumption_pivot" model="ir.ui.view">
+        <field name="name">nail.consumption.pivot</field>
+        <field name="model">nail.supply.consumption</field>
+        <field name="arch" type="xml">
+            <pivot string="Tiêu hao vật tư theo dịch vụ" sample="0">
+                <field name="service_id" type="row"/>
+                <field name="quantity" type="measure"/>
+                <field name="value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_consumption_list" model="ir.ui.view">
+        <field name="name">nail.consumption.list</field>
+        <field name="model">nail.supply.consumption</field>
+        <field name="arch" type="xml">
+            <list string="Tiêu hao vật tư theo dịch vụ">
+                <field name="date"/>
+                <field name="service_id"/>
+                <field name="product_id"/>
+                <field name="quantity"/>
+                <field name="uom_id"/>
+                <field name="value" sum="Tổng giá trị"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_consumption_search" model="ir.ui.view">
+        <field name="name">nail.consumption.search</field>
+        <field name="model">nail.supply.consumption</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="service_id"/>
+                <field name="product_id"/>
+                <filter name="period" string="Ngày" date="date"/>
+                <group>
+                    <filter name="by_service" string="Theo dịch vụ" context="{'group_by': 'service_id'}"/>
+                    <filter name="by_supply" string="Theo vật tư" context="{'group_by': 'product_id'}"/>
+                    <filter name="by_month" string="Theo tháng" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_consumption" model="ir.actions.act_window">
+        <field name="name">Tiêu hao vật tư theo dịch vụ</field>
+        <field name="res_model">nail.supply.consumption</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="search_view_id" ref="view_consumption_search"/>
+    </record>
+    <menuitem id="menu_consumption" name="Tiêu hao vật tư theo dịch vụ" parent="point_of_sale.menu_point_rep"
+              action="action_consumption" groups="point_of_sale.group_pos_manager" sequence="21"/>
+</odoo>

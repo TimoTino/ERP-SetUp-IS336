@@ -4,7 +4,6 @@ from odoo import api, fields, models
 class PosOrderLine(models.Model):
     _inherit = "pos.order.line"
 
-    # The part of the line discount that came from the member card (so the POS can update it)
     nail_member_discount = fields.Float("Giảm thành viên (%)", digits="Discount")
 
     @api.model

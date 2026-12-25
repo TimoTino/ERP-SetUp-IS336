@@ -5,8 +5,7 @@ $nail-plum: #5b2a4a;
     background: linear-gradient(135deg, $nail-plum 0%, $nail-rose 100%);
     padding: 4rem 0;
     &.nail-hero-sm { padding: 1.5rem 0; }
-    // Homepage photo: static/src/img/hero.png (black and gold poster, logo on the right).
-    // Layers, top first: shade behind the text, warm golden glow around the logo, photo.
+    // Thứ tự lớp từ trên xuống: bóng sau chữ, quầng sáng quanh logo, ảnh
     &:not(.nail-hero-sm) {
         background:
             radial-gradient(ellipse 34% 62% at 50% 52%, rgba(0, 0, 0, .72), rgba(0, 0, 0, 0)),

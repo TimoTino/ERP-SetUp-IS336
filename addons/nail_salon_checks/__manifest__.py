@@ -3,7 +3,7 @@
     "summary": "BP-08 duplicate customer phone check; BP-01/BP-02 supply check on POS: "
                "block when BOM supplies are short (owner can override), staff confirmation "
                "for services without a BOM",
-    "version": "19.0.1.2.0",
+    "version": "19.0.1.3.0",
     "category": "Point of Sale",
     "author": "IS336 group",
     "license": "LGPL-3",

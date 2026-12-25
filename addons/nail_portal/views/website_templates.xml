@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Shared block: opening hours + contact (company data comes from Settings > Company) -->
     <template id="salon_contact_block" name="Salon contact block">
         <div class="row g-4 nail-contact">
             <div class="col-md-4">
@@ -21,7 +20,6 @@
         </div>
     </template>
 
-    <!-- Homepage -->
     <template id="homepage_salon" inherit_id="website.homepage" name="Bellagio homepage">
         <xpath expr="//div[@id='wrap']" position="replace">
             <div id="wrap" class="nail-home">
@@ -87,7 +85,6 @@
         </xpath>
     </template>
 
-    <!-- Service price list, read live from the POS service products -->
     <template id="services_page" name="Dịch vụ &amp; Bảng giá">
         <t t-call="website.layout">
             <t t-set="additional_title">Dịch vụ &amp; Bảng giá</t>

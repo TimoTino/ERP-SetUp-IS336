@@ -10,7 +10,6 @@ class PosOrder(models.Model):
 class PosOrderLine(models.Model):
     _inherit = "pos.order.line"
 
-    # BP-01 step 4: technician of each service line (basis for BP-05 commission and BP-08.b history)
     nail_employee_id = fields.Many2one("hr.employee", "Thợ thực hiện", index=True)
     nail_order_date = fields.Datetime(related="order_id.date_order", string="Ngày")
     nail_partner_id = fields.Many2one(related="order_id.partner_id", string="Khách hàng", store=True, index=True)

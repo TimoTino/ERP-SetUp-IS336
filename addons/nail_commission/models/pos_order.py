@@ -10,7 +10,6 @@ class PosOrder(models.Model):
 
     def action_pos_order_paid(self):
         res = super().action_pos_order_paid()
-        # BP-01.b: record the commission of each service line when the order is paid
         self.sudo().lines._nail_record_commission()
         return res
 
@@ -18,7 +17,7 @@ class PosOrder(models.Model):
 class PosOrderLine(models.Model):
     _inherit = "pos.order.line"
 
-    # Rate and amount are copied at payment time: changing a product rate later keeps old periods unchanged
+    # Chép tỷ lệ và tiền lúc thanh toán để đổi tỷ lệ sau này không ảnh hưởng kỳ cũ
     nail_commission_rate = fields.Float("Tỷ lệ hoa hồng (%)", digits=(5, 2), copy=False, readonly=True,
                                         aggregator="avg")
     nail_commission_amount = fields.Monetary("Tiền hoa hồng", currency_field="currency_id", copy=False,
@@ -35,7 +34,7 @@ class PosOrderLine(models.Model):
                 continue
             original = line.refunded_orderline_id
             if original and original.nail_employee_id:
-                # A refund is taken back from the technician (and at the rate) of the original line
+                # hoàn tiền thì trừ đúng thợ và tỷ lệ của dòng gốc
                 employee = original.nail_employee_id
                 rate = original.nail_commission_rate or line.product_id.nail_commission_rate
             else:
@@ -51,7 +50,6 @@ class PosOrderLine(models.Model):
 
     @api.model
     def _nail_backfill_commission(self):
-        """Lines sold before this version: record them with the current product rate."""
         lines = self.search([("order_id.state", "in", PAID_STATES), ("nail_employee_id", "!=", False),
                              ("nail_commission_rate", "=", 0), ("nail_commission_line_id", "=", False)])
         lines._nail_record_commission()

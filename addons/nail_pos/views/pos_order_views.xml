@@ -14,7 +14,6 @@
         </field>
     </record>
 
-    <!-- BP-08.b: customer service history with technician -->
     <record id="view_nail_service_history_list" model="ir.ui.view">
         <field name="name">pos.order.line.nail.history.list</field>
         <field name="model">pos.order.line</field>

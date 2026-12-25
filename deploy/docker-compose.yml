@@ -1,4 +1,4 @@
-# Online demo on a VPS. Run from 04_Odoo/deploy:  docker compose up -d
+# Chạy trong 04_Odoo/deploy: docker compose up -d
 name: is336-online
 services:
   db:

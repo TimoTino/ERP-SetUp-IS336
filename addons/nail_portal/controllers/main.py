@@ -24,7 +24,6 @@ def _local(dt):
 
 
 def _service_products():
-    """Services sold at the counter: products under the 'Dịch vụ' category."""
     return request.env["product.product"].sudo().search([
         ("categ_id.complete_name", "=like", "Dịch vụ%"),
         ("sale_ok", "=", True), ("active", "=", True),
@@ -32,8 +31,6 @@ def _service_products():
 
 
 def _web_discounts(products):
-    """{product id: (discounted price, percent off)} from the counter's price list.
-    The POS charges from the same price list, so the website never shows another price."""
     config = request.env["pos.config"].sudo().search(
         [("company_id", "=", request.env.company.id), ("use_pricelist", "=", True)], limit=1)
     pricelist = config.pricelist_id
@@ -79,8 +76,7 @@ class NailCustomerPortal(CustomerPortal):
 
     def _prepare_home_portal_values(self, counters):
         values = super()._prepare_home_portal_values(counters)
-        # Customers have no ACL on calendar.event / pos.order.line: read with sudo,
-        # always limited to the logged-in customer's own records by the domains above.
+        # khách không có quyền đọc trực tiếp nên đọc bằng sudo, luôn lọc theo khách đang đăng nhập
         if "nail_appointment_count" in counters:
             values["nail_appointment_count"] = request.env["calendar.event"].sudo().search_count(
                 self._nail_appointment_domain())

@@ -29,7 +29,6 @@ class TestNailCommission(TransactionCase):
             "taxes_id": [Command.clear()], "nail_commission_rate": rate})
 
     def _sell(self, lines, when=datetime(2020, 3, 2, 5, 0)):
-        """lines: [(product, qty, technician, refunded_line or None)]"""
         total = sum(p.lst_price * q for p, q, _t, _r in lines)
         order = self.env["pos.order"].create({
             "session_id": self.session.id, "date_order": when,
@@ -66,8 +65,8 @@ class TestNailCommission(TransactionCase):
         self.assertEqual(self._totals(self._period()), {self.tech_a: 0.0})
 
     def test_date_range_uses_local_days(self):
-        self._sell([(self.nail, 1, self.tech_a, None)], when=datetime(2020, 3, 7, 16, 0))  # 23:00 on 7/3
-        self._sell([(self.nail, 1, self.tech_a, None)], when=datetime(2020, 3, 7, 18, 0))  # 01:00 on 8/3
+        self._sell([(self.nail, 1, self.tech_a, None)], when=datetime(2020, 3, 7, 16, 0))
+        self._sell([(self.nail, 1, self.tech_a, None)], when=datetime(2020, 3, 7, 18, 0))
         self.assertEqual(self._totals(self._period()), {self.tech_a: 10.0})
 
     def test_no_line_is_paid_twice_and_approved_period_is_locked(self):
