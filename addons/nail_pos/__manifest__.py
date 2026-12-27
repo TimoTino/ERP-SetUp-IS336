@@ -2,7 +2,7 @@
     "name": "Nail Salon POS",
     "summary": "BP-01 technician per POS order line, POS order prepared at appointment check-in (BP-07 -> BP-01), "
                "BP-08.b customer service history with technician",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Point of Sale",
     "author": "IS336 group - UIT",
     "license": "LGPL-3",

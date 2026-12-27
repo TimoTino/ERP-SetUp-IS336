@@ -4,7 +4,8 @@
         <div class="row g-4 nail-contact">
             <div class="col-md-4">
                 <h5><i class="fa fa-clock-o me-2"/>Giờ mở cửa</h5>
-                <p class="mb-0">Thứ Hai, Thứ Tư – Thứ Bảy: 9:00 – 19:00</p>
+                <p class="mb-0">Thứ Hai, Thứ Tư – Thứ Sáu: 9:00 – 19:00</p>
+                <p class="mb-0">Thứ Bảy: 9:00 – 17:00</p>
                 <p class="text-muted">Nghỉ Chủ nhật và Thứ Ba</p>
             </div>
             <div class="col-md-4">

@@ -1,3 +1,6 @@
+import secrets
+import string
+
 from odoo import _, fields, models
 from odoo.exceptions import UserError
 
@@ -124,6 +127,7 @@ class CalendarEvent(models.Model):
             }))
         order = self.env["pos.order"].sudo().create({
             "session_id": session.id,
+            "ticket_code": "".join(secrets.choice(string.ascii_lowercase + string.digits) for _i in range(5)),
             "partner_id": self.customer_id.id,
             "pricelist_id": config.pricelist_id.id,
             "fiscal_position_id": config.default_fiscal_position_id.id,

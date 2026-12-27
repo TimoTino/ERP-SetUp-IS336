@@ -76,6 +76,19 @@ class TestNailChat(HttpCase):
         wanted = self.env["nail.chatbot"]._wanted_services("con cho lam gel manicure khong", services)
         self.assertEqual([p.name for p in wanted], ["Gel Manicure"])
 
+    def test_meaning_is_answered_from_the_markdown_file(self):
+        services = self.env["product.product"].search([("categ_id.complete_name", "=like", "Dịch vụ%")])
+        described = self.env["nail.chatbot"]._described
+        for product in services:
+            self.assertEqual([n for n, _m in described(product.name)], [product.name])
+        with patch.dict(os.environ, {"GROQ_API_KEY": "test"}), patch(PATH) as post:
+            reply = self.ask("Builder Gel Full Set là gì?")
+            self.assertIn("builder gel", reply)
+            self.assertIn("50.00", reply)
+            self.assertNotIn("Fill In", reply)
+            self.assertIn("không cần đèn", self.ask("dipping powder la gi"))
+        post.assert_not_called()
+
     def test_box_on_website(self):
         self.assertIn("nail-chat-toggle", self.url_open("/dich-vu").text)
 

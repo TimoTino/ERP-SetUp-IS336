@@ -1,16 +1,16 @@
 # Hướng dẫn chạy các luồng trên Odoo (DB `is336`)
 
-Thứ tự chạy giống sơ đồ: **Đặt lịch → Check-in + kiểm tra vật tư → Bán POS → Trừ kho → RFQ → PO → Nhận hàng → Kiểm kê**.
+Thứ tự chạy giống sơ đồ: **Đặt lịch → Check-in + kiểm tra vật tư → Bán POS → Trừ kho → RFQ → PO → Nhận hàng → Kiểm kê → Thanh toán NCC → Chốt ngày → Hoa hồng**, sau đó là các phần mở rộng.
 Mỗi bước có phần "Thử ngoại lệ" để chụp ảnh minh họa cho bảng ngoại lệ.
 
 ## 0. Chuẩn bị
 
 1. Bật Odoo: trong `01_Do-an/04_Odoo` chạy `docker compose up -d`, sau đó mở http://localhost:8070 và đăng nhập admin.
 2. **Mở phiên POS:** vào Điểm bán lẻ, chọn "Quầy tiệm nail" và bấm Mở phiên. Nếu không có phiên POS đang mở, check-in sẽ không tạo được đơn.
-3. Giờ trên demo là **giờ Việt Nam**. Tiệm mở 9:00–19:00, nghỉ Chủ nhật và thứ Ba.
-4. PIN đăng nhập POS của từng nhân viên nằm trong `scripts/skeleton_us.py`.
+3. Giờ trên demo là **giờ Việt Nam**. Tiệm mở 9:00–19:00, riêng thứ Bảy đến 17:00, nghỉ Chủ nhật và thứ Ba.
+4. PIN đăng nhập POS của từng nhân viên nằm trong `scripts/seed/skeleton_data.py`.
    - Chủ tiệm là quản lý POS.
-   - Thu ngân và các thợ là nhân viên thường.
+   - Các thợ (Thợ 1–5) là nhân viên thường.
 5. Nên backup trước khi chạy. Lệnh backup có trong `README.md`.
 
 ---
@@ -28,7 +28,7 @@ Mỗi bước có phần "Thử ngoại lệ" để chụp ảnh minh họa cho 
 
 | Thao tác | Kết quả mong đợi |
 |---|---|
-| Đặt vào Chủ nhật, thứ Ba, hoặc ngoài 9:00–19:00 | Báo lỗi giờ mở cửa (E01) |
+| Đặt vào Chủ nhật, thứ Ba, hoặc ngoài 9:00–19:00 (thứ Bảy sau 17:00) | Báo lỗi giờ mở cửa (E01) |
 | Đặt Thợ 3 lúc 10:00 (Thợ 3 chỉ làm 13:00–19:00) | Báo lỗi ngoài ca (E02) |
 | Đặt 2 lịch cho cùng một thợ, trùng giờ | Báo lỗi trùng lịch (E02) |
 | Để trống số điện thoại của khách | Không cho lưu |
@@ -52,7 +52,7 @@ Mỗi bước có phần "Thử ngoại lệ" để chụp ảnh minh họa cho 
 
 ## 3. BP-01 – Bán dịch vụ tại POS
 
-1. Mở giao diện POS và đăng nhập bằng PIN Thu ngân.
+1. Mở giao diện POS và đăng nhập bằng PIN Chủ tiệm (kiêm thu ngân).
 2. Mở đơn nháp vừa được tạo từ check-in. Đơn đã có khách, dịch vụ và thợ.
 3. Chọn từng dòng và bấm nút **Thợ** để kiểm tra hoặc đổi thợ.
 4. Bấm **Thanh toán**, chọn **Thẻ** hoặc **Tiền mặt**, rồi bấm **Xác nhận**.
@@ -61,8 +61,9 @@ Mỗi bước có phần "Thử ngoại lệ" để chụp ảnh minh họa cho 
 
 | Thao tác | Kết quả mong đợi |
 |---|---|
+| Tạo đơn mới ngay tại quầy (không qua lịch hẹn), thêm dịch vụ rồi bấm Thanh toán | Báo "Đơn chưa có lịch hẹn (BP-07-E06)", không tới màn hình nhận tiền. Đơn trả hàng được miễn |
 | Thêm 1 dịch vụ mới nhưng không chọn thợ, rồi bấm Thanh toán | Báo "Chưa chọn thợ (BP-01-E01)" |
-| Thêm dịch vụ với số lượng 500, rồi bấm Thanh toán, đăng nhập bằng Thu ngân | Bị chặn vì thiếu vật tư, không tới được màn hình nhận tiền |
+| Thêm dịch vụ với số lượng 500, rồi bấm Thanh toán, đăng nhập bằng một thợ | Bị chặn vì thiếu vật tư, không tới được màn hình nhận tiền |
 | Làm như trên nhưng đăng nhập bằng Chủ tiệm | Hiện nút "Vẫn bán (chủ tiệm)". Đơn được ghi lại người duyệt |
 | Đơn không đổi gì kể từ lúc check-in | POS không kiểm tra lại vật tư vì đã kiểm lúc check-in |
 
@@ -116,6 +117,46 @@ Mỗi bước có phần "Thử ngoại lệ" để chụp ảnh minh họa cho 
 5. Dùng bước này để đưa các vật tư bị âm (do chủ tiệm duyệt bán khi thiếu) về đúng số thực tế.
 
 > Kiểm kê không tạo bút toán vì tồn kho định giá định kỳ.
+
+---
+
+## 9. BP-10 – Thanh toán nhà cung cấp
+
+1. Mở đơn mua đã nhận hàng và bấm **Tạo hóa đơn**.
+2. Nhập ngày hóa đơn, đối chiếu số lượng và giá rồi bấm **Xác nhận**.
+3. Bấm **Thanh toán**, chọn phương thức rồi xác nhận. Hóa đơn chuyển sang "Đã thanh toán".
+
+## 10. BP-06 – Chốt ngày
+
+1. Trong giao diện POS, mở menu và chọn **Đóng máy tính tiền**.
+2. Nhập số tiền mặt đếm được. Đối chiếu với số hệ thống và đóng phiên.
+3. Xem doanh thu ở **Điểm bán lẻ → Báo cáo → Doanh thu tiệm**.
+4. **Thử ngoại lệ:** nhập số tiền lệch, Odoo hiện chênh lệch trước khi đóng.
+
+> Đóng phiên là không mở lại được. Làm bước này sau cùng trong ngày.
+
+## 11. BP-05 – Hoa hồng thợ
+
+1. Vào **Điểm bán lẻ → Hoa hồng thợ → Kỳ hoa hồng → Mới**, chọn khoảng ngày.
+2. Bấm **Tính**, kiểm tra số tiền từng thợ.
+3. Chủ tiệm bấm **Duyệt**, sau đó **Đánh dấu đã chi**.
+4. Đối chiếu một thợ: tổng trong **Phân tích hoa hồng** phải bằng số trên kỳ.
+
+---
+
+# Phần mở rộng
+
+| Chức năng | Cách thử | Kết quả mong đợi |
+|---|---|---|
+| Website | Mở http://localhost:8070/dich-vu | Bảng giá đúng với sản phẩm dịch vụ |
+| Cổng khách hàng | Ở Liên hệ, chọn khách → Cấp quyền truy cập cổng thông tin, đăng nhập bằng khách đó, mở `/my/appointments` và `/my/services` | Chỉ thấy lịch hẹn và dịch vụ của chính mình |
+| Khuyến mãi | Điểm bán lẻ → Sản phẩm → Bảng giá "Khuyến mãi", thêm quy tắc giảm có ngày hết hạn | `/dich-vu` hiện giá gạch ngang, check-in lấy giá giảm nếu còn hạn |
+| Thẻ thành viên | Điểm bán lẻ → Thẻ thành viên, bấm **Nâng hạng** với khách đủ 10 lần | Giảm 5% mỗi dịch vụ (VIP+ từ 20 lần giảm 10%). Hiện chưa khách mẫu nào đủ lần |
+| Dự báo vật tư | Mua hàng → Dự báo vật tư → **Tính lại dự báo**, **Hỏi AI**, **Tạo đơn mua nháp** | Chỉ tạo đơn nháp. Hỏi AI cần `GROQ_API_KEY` trong `.env` |
+| Ghi chú cho AI | Mua hàng → Ghi chú cho AI, thêm ghi chú rồi Hỏi AI | Dòng AI đổi theo ghi chú được đánh dấu "Cần kiểm tra kỹ" |
+| Tiêu hao vật tư | Điểm bán lẻ → Báo cáo → Tiêu hao vật tư theo dịch vụ | Số lượng tiêu hao theo từng dịch vụ |
+| Khung chat | Bấm nút chat trên website, hỏi "Builder Gel Full Set là gì", "mai còn chỗ không" | Trả lời được, không nhận đặt lịch |
+| Câu khách đã hỏi | Điểm bán lẻ → Chatbot web | Có các câu vừa hỏi |
 
 ---
 

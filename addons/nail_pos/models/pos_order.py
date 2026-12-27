@@ -5,6 +5,13 @@ class PosOrder(models.Model):
     _inherit = "pos.order"
 
     nail_appointment_id = fields.Many2one("calendar.event", "Lịch hẹn", index=True, copy=False, readonly=True)
+    # POS không nạp model lịch hẹn nên giao diện quầy đọc cờ này
+    nail_booked = fields.Boolean("Có lịch hẹn", compute="_compute_nail_booked", store=True)
+
+    @api.depends("nail_appointment_id")
+    def _compute_nail_booked(self):
+        for order in self:
+            order.nail_booked = bool(order.nail_appointment_id)
 
 
 class PosOrderLine(models.Model):

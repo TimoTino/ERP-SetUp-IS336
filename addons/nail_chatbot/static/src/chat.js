@@ -7,7 +7,7 @@ function add(box, text, who) {
     const log = box.querySelector(".nail-chat-log");
     const bubble = document.createElement("div");
     bubble.className = `nail-chat-msg ${who}`;
-    bubble.textContent = text;  // không chèn HTML vì nội dung đến từ khách và AI
+    bubble.textContent = text; 
     log.appendChild(bubble);
     log.scrollTop = log.scrollHeight;
     return bubble;

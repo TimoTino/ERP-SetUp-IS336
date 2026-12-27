@@ -35,7 +35,7 @@ class TestNailPortal(HttpCase):
             [("categ_id.complete_name", "=like", "Dịch vụ%"), ("list_price", ">", 0)], limit=1)
         config = self.env["pos.config"].search([("use_pricelist", "=", True)], limit=1)
         if not (service and config.pricelist_id):
-            self.skipTest("needs scripts/discount_config.py")
+            self.skipTest("needs scripts/cau_hinh/discount_config.py")
         self.assertNotIn("-37%", self.url_open("/dich-vu").text)
         self.env["product.pricelist.item"].create({
             "pricelist_id": config.pricelist_id.id, "applied_on": "1_product",

@@ -1,7 +1,7 @@
 {
     "name": "Nail Salon Website Chatbot",
     "summary": "AI chat box on the salon website, answering only from the salon's public data (IS336 project)",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "category": "Website",
     "author": "IS336 group - UIT",
     "license": "LGPL-3",

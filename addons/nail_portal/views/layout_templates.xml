@@ -38,7 +38,7 @@
                                 <ul class="list-unstyled small mb-0">
                                     <li t-if="res_company.phone"><i class="fa fa-phone fa-fw me-2"/><a t-attf-href="tel:#{res_company.phone}" t-out="res_company.phone"/></li>
                                     <li t-if="res_company.email"><i class="fa fa-envelope fa-fw me-2"/><a t-attf-href="mailto:#{res_company.email}" t-out="res_company.email"/></li>
-                                    <li><i class="fa fa-clock-o fa-fw me-2"/>T2, T4–T7: 9:00–19:00 (nghỉ CN, T3)</li>
+                                    <li><i class="fa fa-clock-o fa-fw me-2"/>T2, T4–T6: 9:00–19:00, T7: 9:00–17:00 (nghỉ CN, T3)</li>
                                     <li><i class="fa fa-map-marker fa-fw me-2"/><t t-out="', '.join([p for p in [res_company.city, res_company.state_id.name, res_company.country_id.code] if p])"/></li>
                                 </ul>
                             </div>

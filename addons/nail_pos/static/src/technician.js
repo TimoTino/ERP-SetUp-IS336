@@ -48,10 +48,20 @@ patch(ControlButtons.prototype, {
     },
 });
 
+// Tiệm chỉ nhận khách có hẹn, đơn trả hàng được miễn
 // Kiểm tra thợ trước khi thu tiền, chạy trước bước kiểm tra vật tư của nail_salon_checks
 patch(PosStore.prototype, {
     async pay() {
         const order = this.getOrder();
+        if (order && !order.nail_booked && order.getOrderlines().some((line) => needsTechnician(this, line))) {
+            this.dialog.add(AlertDialog, {
+                title: _t("Đơn chưa có lịch hẹn (BP-07-E06)"),
+                body: _t(
+                    "Tiệm chỉ phục vụ khách đã đặt lịch.\nTạo lịch tại Lịch → Lịch hẹn tiệm, bấm Check-in rồi mở đơn của khách tại quầy."
+                ),
+            });
+            return;
+        }
         const missing = order
             ? order.getOrderlines().filter((line) => needsTechnician(this, line) && !line.nail_employee_id)
             : [];

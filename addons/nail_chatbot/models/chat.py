@@ -9,6 +9,7 @@ import pytz
 import requests
 
 from odoo import api, fields, models
+from odoo.tools import file_open
 from odoo.addons.nail_appointment.models.calendar_event import ACTIVE_STATES
 from odoo.addons.nail_membership.models.res_partner import DISCOUNT, VISITS
 
@@ -27,9 +28,10 @@ WEEKDAY_WORDS = [r"thu (?:hai|2)|t2|monday", r"thu (?:ba|3)|t3|tuesday", r"thu (
                  r"thu (?:nam|5)|t5|thursday", r"thu (?:sau|6)|t6|friday", r"thu (?:bay|7)|t7|saturday",
                  r"chu nhat|cn|sunday"]
 ASKS_TIME = r"con cho|con gio|trong|duoc khong|duoc ko|dat lich|thi sao|co mo|mo cua|\b\d{1,2} ?(?:h|gio)\b|\d:\d\d"
+ASKS_MEANING = r"\bla (?:gi|j|sao)\b|\bla (?:dich vu|kieu) (?:gi|nao)\b|\bgom (?:nhung )?(?:gi|j)\b"
 DAYS = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"]
 
-PROMPT = """Bạn là trợ lý trên website của một tiệm nail. Chỉ được trả lời bằng thông tin trong DỮ LIỆU bên dưới.
+PROMPT = """Bạn là trợ lý chatbot trên website của một tiệm nail. Chỉ được trả lời bằng thông tin trong DỮ LIỆU bên dưới.
 - Không có trong dữ liệu thì nói bạn chưa có thông tin đó, mời khách gọi tiệm, và đặt answered = false. Không đoán,
   không bịa giá, giờ hay chính sách.
 - Hỏi còn chỗ hay giờ nào trống thì trả lời theo mục LỊCH TRỐNG, nói rõ chat KHÔNG giữ chỗ và mời gọi tiệm để chốt.
@@ -92,6 +94,33 @@ class NailChatbot(models.AbstractModel):
                 found.append(product)
                 text = text.replace(name, " ")
         return found
+
+    @api.model
+    def _described(self, text):
+        """Các mục trong data/services.md được nhắc tới, ưu tiên tên dài"""
+        with file_open("nail_chatbot/data/services.md", "r") as f:
+            sections = dict(s.strip().split("\n", 1) for s in f.read().split("\n## ")[1:])
+        text, found = plain(text), []
+        for name in sorted(sections, key=len, reverse=True):
+            pattern = r"(?<!\w)%s(?!\w)" % re.escape(plain(name))
+            if re.search(pattern, text):
+                found.append((name, sections[name].strip()))
+                text = re.sub(pattern, " ", text)
+        return found
+
+    @api.model
+    def _meaning_answer(self, described, services, discounts):
+        currency = self.env.company.sudo().currency_id.name
+        lines = []
+        for name, meaning in described:
+            product = next((p for p in services if p.name == name), None)
+            if product:
+                price = "%.2f %s" % (product.list_price, currency)
+                if product.id in discounts:
+                    price += ", đang giảm còn %.2f %s" % (discounts[product.id][0], currency)
+                meaning += " Giá %s, khoảng %d phút." % (price, product.nail_duration or DEFAULT_MINUTES)
+            lines.append("%s: %s" % (name, meaning))
+        return "\n".join(lines)
 
     @api.model
     def _wanted_day(self, text, today):
@@ -270,6 +299,11 @@ class NailChatbot(models.AbstractModel):
         past = [{"role": item["role"], "content": scrub(str(item.get("content", ""))[:MAX_QUESTION])}
                 for item in (history if isinstance(history, list) else [])[-HISTORY:]
                 if isinstance(item, dict) and item.get("role") in ("user", "assistant")]
+        described = self._described(question)
+        if described and re.search(ASKS_MEANING, plain(question)):
+            answer = self._meaning_answer(described, services, discounts)
+            Log.create({"question": question, "answer": answer, "state": "answered"})
+            return answer
         # dịch vụ có thể đã được nhắc ở câu trước
         wanted = []
         for text in [question] + [m["content"] for m in reversed(past) if m["role"] == "user"]:
@@ -290,6 +324,8 @@ class NailChatbot(models.AbstractModel):
             return self._fallback()
         system = "%s%s\n\n%s" % (PROMPT, self._salon_data(services, discounts),
                                   self._slot_text(wanted, now, asked))
+        if described:
+            system += "\n\nGIẢI THÍCH DỊCH VỤ:\n" + "\n".join("- %s: %s" % item for item in described)
         messages = [{"role": "system", "content": system}] + past + [{"role": "user", "content": question}]
         try:
             response = requests.post(URL, timeout=20, headers={"Authorization": "Bearer %s" % key}, json={

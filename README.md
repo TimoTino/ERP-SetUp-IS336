@@ -47,7 +47,7 @@ Nguồn: 📋 **nhóm tổng hợp** (file master data của Đạt trên Drive,
 | Chi phí CP01 Thuê mặt bằng, CP02 Điện nước gas, CP08 Chi phí khác + NCC chủ nhà, công ty tiện ích | 3 | ⚠️ | Số tiền và đối tác đều giả định |
 | Khách hàng KH001–KH080 (50 tên Mỹ, 30 tên Việt) | 80 | 🎭 | Thẻ "Khách mẫu (dữ liệu giả)", SĐT +1 405-555-01xx (mã vùng Oklahoma + dải 555 hư cấu, đủ định dạng để Odoo tạo SMS), không có email |
 | Nhân viên: Chủ tiệm, Thu ngân, Thợ 1–3 | 5 | 🎭 | Số người đúng theo phỏng vấn, tên giả; PIN POS 1111–5555 chỉ để test. Chủ tiệm là quản lý POS (duyệt bán khi thiếu vật tư) |
-| Ca làm của thợ: Thợ 1, 2 cả ngày 9:00–19:00; Thợ 3 chiều 13:00–19:00 (các ngày tiệm mở) | 2 lịch làm việc | ⚠️ | `scripts/shifts_assumed.py`; chủ tiệm chưa cho lịch thật. Giờ là giờ Việt Nam (để nhóm dễ demo) |
+| Ca làm của thợ: Thợ 1, 2 cả ngày 9:00–19:00; Thợ 3 chiều 13:00–19:00 (các ngày tiệm mở) | 2 lịch làm việc | ⚠️ | `scripts/seed/shifts_assumed.py`; chủ tiệm chưa cho lịch thật. Giờ là giờ Việt Nam (để nhóm dễ demo) |
 
 ## Custom module
 
